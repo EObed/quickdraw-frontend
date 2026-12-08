@@ -1,0 +1,228 @@
+"use client";
+
+import { useActionState, useState } from "react";
+
+import { createRoom, type CreateRoomState } from "@/app/create/actions";
+import { disabledAction, primaryAction } from "@/components/game-styles";
+import type { CategoriesData, QuestionCount } from "@/lib/contract";
+import { QUESTION_COUNTS } from "@/lib/contract";
+import { DISPLAY_NAME_MAX } from "@/lib/names";
+import { cn } from "@/lib/utils";
+
+const MIXED_BAG = "mixed";
+
+const fieldLabel =
+  "font-mono text-xs tracking-widest text-muted-foreground uppercase";
+
+const tile =
+  "flex cursor-pointer flex-col gap-1 rounded-md border-2 border-border bg-card px-4 py-3 text-left transition-colors peer-checked:border-primary peer-checked:bg-primary/10 peer-focus-visible:ring-3 peer-focus-visible:ring-ring/60 hover:border-foreground/40";
+
+export function CreateRoomForm({ data }: { data: CategoriesData }) {
+  const [state, formAction, pending] = useActionState<
+    CreateRoomState,
+    FormData
+  >(createRoom, {});
+
+  const [displayName, setDisplayName] = useState("");
+  const [category, setCategory] = useState(MIXED_BAG);
+  const [questionCount, setQuestionCount] = useState<QuestionCount>(10);
+  const [questionDuration, setQuestionDuration] = useState(20);
+  const [revealDuration, setRevealDuration] = useState(4);
+
+  const allowedCounts =
+    category === MIXED_BAG
+      ? data.mixedBag.allowedQuestionCounts
+      : (data.categories.find((c) => c.id === category)
+          ?.allowedQuestionCounts ?? []);
+
+  function chooseCategory(id: string) {
+    setCategory(id);
+    const allowed =
+      id === MIXED_BAG
+        ? data.mixedBag.allowedQuestionCounts
+        : (data.categories.find((c) => c.id === id)?.allowedQuestionCounts ??
+          []);
+    // Keep the chosen count if the new category supports it.
+    if (!allowed.includes(questionCount) && allowed.length > 0) {
+      setQuestionCount(allowed[allowed.length - 1]);
+    }
+  }
+
+  const categoryOptions = [
+    {
+      id: MIXED_BAG,
+      name: "Mixed Bag",
+      detail: `All categories · ${data.mixedBag.questionCount} questions`,
+    },
+    ...data.categories.map((c) => ({
+      id: c.id,
+      name: c.name,
+      detail: `${c.questionCount} questions`,
+    })),
+  ];
+
+  return (
+    <form action={formAction} className="flex flex-col gap-8" noValidate>
+      {/* Display name */}
+      <div className="flex flex-col gap-2">
+        <label htmlFor="displayName" className={fieldLabel}>
+          Your name
+        </label>
+        <input
+          id="displayName"
+          name="displayName"
+          value={displayName}
+          onChange={(e) => setDisplayName(e.target.value)}
+          maxLength={DISPLAY_NAME_MAX}
+          autoComplete="nickname"
+          required
+          aria-invalid={state.nameError ? true : undefined}
+          aria-describedby={state.nameError ? "displayName-error" : undefined}
+          className="h-12 rounded-md border-2 border-border bg-card px-4 text-lg outline-none focus-visible:border-primary aria-invalid:border-destructive"
+          placeholder="e.g. Ama"
+        />
+        {state.nameError && (
+          <p id="displayName-error" className="text-sm text-destructive">
+            {state.nameError}
+          </p>
+        )}
+      </div>
+
+      {/* Category */}
+      <fieldset className="flex flex-col gap-2">
+        <legend className={cn(fieldLabel, "mb-2")}>Category</legend>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {categoryOptions.map((option) => (
+            <div key={option.id}>
+              <input
+                type="radio"
+                id={`category-${option.id}`}
+                name="category"
+                value={option.id}
+                checked={category === option.id}
+                onChange={() => chooseCategory(option.id)}
+                className="peer sr-only"
+              />
+              <label htmlFor={`category-${option.id}`} className={tile}>
+                <span className="font-semibold">{option.name}</span>
+                <span className="text-xs text-muted-foreground">
+                  {option.detail}
+                </span>
+              </label>
+            </div>
+          ))}
+        </div>
+      </fieldset>
+
+      {/* Question count */}
+      <fieldset className="flex flex-col gap-2">
+        <legend className={cn(fieldLabel, "mb-2")}>Questions</legend>
+        <div className="grid grid-cols-5 gap-2">
+          {QUESTION_COUNTS.map((count) => {
+            const allowed = allowedCounts.includes(count);
+            return (
+              <div key={count}>
+                <input
+                  type="radio"
+                  id={`count-${count}`}
+                  name="questionCount"
+                  value={count}
+                  checked={questionCount === count}
+                  disabled={!allowed}
+                  onChange={() => setQuestionCount(count)}
+                  className="peer sr-only"
+                />
+                <label
+                  htmlFor={`count-${count}`}
+                  className={cn(
+                    tile,
+                    "items-center px-0 font-heading text-lg",
+                    !allowed && "cursor-not-allowed opacity-30",
+                  )}
+                >
+                  {count}
+                </label>
+              </div>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      {/* Timers */}
+      <div className="grid gap-6 sm:grid-cols-2">
+        <Slider
+          id="questionDurationSec"
+          label="Time per question"
+          min={10}
+          max={60}
+          step={5}
+          value={questionDuration}
+          onChange={setQuestionDuration}
+        />
+        <Slider
+          id="revealDurationSec"
+          label="Answer shown for"
+          min={3}
+          max={8}
+          step={1}
+          value={revealDuration}
+          onChange={setRevealDuration}
+        />
+      </div>
+
+      {state.error && (
+        <p role="alert" className="text-sm text-destructive">
+          {state.error}
+        </p>
+      )}
+
+      <button
+        type="submit"
+        disabled={pending}
+        className={cn(primaryAction, pending && disabledAction)}
+      >
+        {pending ? "Creating room..." : "Create room"}
+      </button>
+    </form>
+  );
+}
+
+function Slider({
+  id,
+  label,
+  min,
+  max,
+  step,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between">
+        <label htmlFor={id} className={fieldLabel}>
+          {label}
+        </label>
+        <span className="font-mono text-sm">{value} sec</span>
+      </div>
+      <input
+        type="range"
+        id={id}
+        name={id}
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="h-2 w-full cursor-pointer accent-primary"
+      />
+    </div>
+  );
+}

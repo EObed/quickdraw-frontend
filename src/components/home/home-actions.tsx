@@ -1,5 +1,10 @@
 import Link from "next/link";
 
+import {
+  disabledAction,
+  primaryAction,
+  secondaryAction,
+} from "@/components/game-styles";
 import { cn } from "@/lib/utils";
 
 type ServerState = "waking" | "online" | "offline";
@@ -9,21 +14,6 @@ const STATUS_TEXT: Record<ServerState, string> = {
   online: "Game server online",
   offline: "The game server isn't answering",
 };
-
-const actionBase =
-  "flex h-14 w-full items-center justify-center rounded-md border-2 font-heading text-lg tracking-wide uppercase transition-transform outline-none focus-visible:ring-3 focus-visible:ring-ring/60 sm:w-56";
-
-const primaryAction = cn(
-  actionBase,
-  "border-primary bg-primary text-primary-foreground shadow-[4px_4px_0_0_var(--color-foreground)] motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0.5 motion-safe:active:shadow-none",
-);
-
-const secondaryAction = cn(
-  actionBase,
-  "border-foreground bg-transparent text-foreground motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0.5",
-);
-
-const disabledAction = "cursor-not-allowed opacity-40 shadow-none";
 
 /**
  * Create / Join buttons plus a status line. The buttons stay disabled until
@@ -37,10 +27,10 @@ export function HomeActions({ state }: { state: ServerState }) {
       <div className="flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
         {ready ? (
           <>
-            <Link href="/create" className={primaryAction}>
+            <Link href="/create" className={cn(primaryAction, "sm:w-56")}>
               Create room
             </Link>
-            <Link href="/join" className={secondaryAction}>
+            <Link href="/join" className={cn(secondaryAction, "sm:w-56")}>
               Join room
             </Link>
           </>
@@ -49,14 +39,14 @@ export function HomeActions({ state }: { state: ServerState }) {
             <button
               type="button"
               disabled
-              className={cn(primaryAction, disabledAction)}
+              className={cn(primaryAction, disabledAction, "sm:w-56")}
             >
               Create room
             </button>
             <button
               type="button"
               disabled
-              className={cn(secondaryAction, disabledAction)}
+              className={cn(secondaryAction, disabledAction, "sm:w-56")}
             >
               Join room
             </button>
