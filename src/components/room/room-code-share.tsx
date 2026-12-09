@@ -1,0 +1,144 @@
+"use client";
+
+import { Check, Copy, Share2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+
+import { secondaryAction } from "@/components/game-styles";
+import { cn } from "@/lib/utils";
+
+const FEEDBACK_MS = 2_000;
+
+/**
+ * Shows the room code big, with a "Copy code" button and a "Share link"
+ * button. On phones and tablets, Share opens the device's share menu; on
+ * computers it copies the invite message and the join link (/join?code=...).
+ */
+export function RoomCodeShare({ code }: { code: string }) {
+  const [message, setMessage] = useState("");
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  function showMessage(text: string) {
+    setMessage(text);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setMessage(""), FEEDBACK_MS);
+  }
+
+  async function copyCode() {
+    const copied = await copyText(code);
+    showMessage(
+      copied ? "Code copied!" : "Couldn't copy. Write it down instead.",
+    );
+  }
+
+  async function shareLink() {
+    // Built on click, so it always matches the address the app is served from.
+    const url = `${window.location.origin}/join?code=${code}`;
+    const text = `Join my QuickDraw game with code ${code}`;
+
+    if (deviceCanShare()) {
+      try {
+        await navigator.share({ title: "Join my QuickDraw game", text, url });
+        return;
+      } catch (error) {
+        // The player closed the share menu: nothing to do.
+        if (error instanceof DOMException && error.name === "AbortError")
+          return;
+        // Any other failure: fall back to copying the link below.
+      }
+    }
+
+    // Computers: copy the same message and link, ready to paste anywhere.
+    const copied = await copyText(`${text}: ${url}`);
+    showMessage(copied ? "Invite link copied!" : "Couldn't copy the link.");
+  }
+
+  return (
+    <div className="flex w-full flex-col items-center gap-5">
+      <div className="flex flex-col items-center gap-1">
+        <p className="font-mono text-xs tracking-widest text-muted-foreground uppercase">
+          Room code
+        </p>
+        <p
+          className="-mr-[0.3em] font-mono text-5xl font-bold tracking-[0.3em] sm:text-6xl"
+          aria-label={`Room code ${code.split("").join(" ")}`}
+        >
+          {code}
+        </p>
+      </div>
+
+      <div className="flex w-full flex-col gap-3 sm:flex-row">
+        <button
+          type="button"
+          onClick={copyCode}
+          className={cn(secondaryAction, "gap-2")}
+        >
+          <Copy aria-hidden className="size-5" />
+          Copy code
+        </button>
+        <button
+          type="button"
+          onClick={shareLink}
+          className={cn(secondaryAction, "gap-2")}
+        >
+          <Share2 aria-hidden className="size-5" />
+          Share link
+        </button>
+      </div>
+
+      {/* Always in the page so screen readers announce each new message. */}
+      <p
+        role="status"
+        aria-live="polite"
+        className="flex min-h-5 items-center gap-2 text-sm text-muted-foreground"
+      >
+        {message && <Check aria-hidden className="size-4 text-primary" />}
+        {message}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * True on phones and tablets that have a share menu. Computers are left out
+ * even if their browser has one (they copy instead), because a touch screen
+ * ("coarse" pointer) is required.
+ */
+function deviceCanShare(): boolean {
+  return (
+    typeof navigator.share === "function" &&
+    window.matchMedia("(pointer: coarse)").matches
+  );
+}
+
+/**
+ * Copies text to the clipboard. The modern clipboard API only works on HTTPS
+ * or localhost, so on a phone testing over your Wi-Fi (plain http) this falls
+ * back to the older copy command.
+ */
+async function copyText(text: string): Promise<boolean> {
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall through to the older method.
+    }
+  }
+
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.appendChild(textarea);
+  textarea.select();
+  try {
+    return document.execCommand("copy");
+  } catch {
+    return false;
+  } finally {
+    textarea.remove();
+  }
+}
