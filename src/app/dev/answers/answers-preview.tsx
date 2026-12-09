@@ -8,6 +8,10 @@ import {
   type AnswerOption,
 } from "@/components/game/answer-options";
 import { Countdown } from "@/components/game/countdown";
+import {
+  RevealBanner,
+  type QuestionEndReason,
+} from "@/components/game/reveal-banner";
 import { getClockOffset } from "@/lib/clock";
 
 // Sample question. The long option checks that text wraps nicely.
@@ -21,22 +25,31 @@ const OPTIONS: AnswerOption[] = [
   },
 ];
 const CORRECT = "b";
+const EXPLANATION =
+  "Venus spins backwards, so on Venus the Sun rises in the west.";
 const QUESTION_MS = 20_000;
+const REVEAL_MS = 4_000;
+const SERVER_REPLY_MS = 1_000;
 
 /**
- * Choose an answer (click or press A–D). It waits a second, as if for the
- * server, then shows the result: a wrong pick locks you out, the right
- * pick reveals the answer. If the 20 s timer runs out first, the question
- * closes with nobody getting it.
+ * A pretend game loop with this browser as the "server" (so the clock
+ * offset is 0). Choose an answer (click or press A–D):
+ * - B is right: the question closes as answered.
+ * - A wrong answer locks you out; you're the only player, so the question
+ *   then closes as "everyone was locked out".
+ * - Wait 20 s: it closes as "time's up".
+ * After the reveal, the next question starts by itself.
  */
 export function AnswersPreview() {
   const [mode, setMode] = useState<AnswerMode>("ready");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  // Pretend server times. Here the "server" is this browser, so the offset
-  // is 0; in the game it comes from the server's serverNow.
   const [question, setQuestion] = useState<{
     endsAt: number;
     offset: number;
+  } | null>(null);
+  const [reveal, setReveal] = useState<{
+    endReason: QuestionEndReason;
+    nextAt: number;
   } | null>(null);
 
   function startQuestion() {
@@ -45,8 +58,14 @@ export function AnswersPreview() {
       endsAt: serverNow + QUESTION_MS,
       offset: getClockOffset(serverNow),
     });
+    setReveal(null);
     setMode("ready");
     setSelectedId(null);
+  }
+
+  function closeQuestion(endReason: QuestionEndReason) {
+    setReveal({ endReason, nextAt: Date.now() + REVEAL_MS });
+    setMode("revealed");
   }
 
   // Start the first question once the page is in the browser.
@@ -55,61 +74,75 @@ export function AnswersPreview() {
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  // Pretend server: close the question when time runs out, unless it's
-  // already over.
+  // Time runs out.
   useEffect(() => {
-    if (!question || mode === "revealed") return;
+    if (!question || reveal) return;
     const timer = setTimeout(
-      () => setMode("revealed"),
+      () => closeQuestion("TIMEOUT"),
       question.endsAt - Date.now(),
     );
     return () => clearTimeout(timer);
-  }, [question, mode]);
+  }, [question, reveal]);
 
-  // Pretend server reply.
+  // Reply to an answer: right closes the question; wrong locks you out, and
+  // with no other players that closes it too, a moment later.
   useEffect(() => {
-    if (mode !== "submitting") return;
-    const timer = setTimeout(
-      () => setMode(selectedId === CORRECT ? "revealed" : "locked"),
-      1000,
-    );
-    return () => clearTimeout(timer);
+    if (mode === "submitting") {
+      const timer = setTimeout(() => {
+        if (selectedId === CORRECT) closeQuestion("CORRECT_ANSWER");
+        else setMode("locked");
+      }, SERVER_REPLY_MS);
+      return () => clearTimeout(timer);
+    }
+    if (mode === "locked") {
+      const timer = setTimeout(
+        () => closeQuestion("ALL_LOCKED_OUT"),
+        SERVER_REPLY_MS * 1.5,
+      );
+      return () => clearTimeout(timer);
+    }
   }, [mode, selectedId]);
 
-  return (
-    <div className="flex flex-col gap-8">
-      <section className="flex flex-col gap-4">
-        {question && mode !== "revealed" && (
-          <Countdown
-            endsAt={question.endsAt}
-            offset={question.offset}
-            durationMs={QUESTION_MS}
-          />
-        )}
-        <h2 className="text-xl font-semibold">
-          Which planet spins the opposite way to most others?
-        </h2>
-        <AnswerOptions
-          options={OPTIONS}
-          mode={mode}
-          selectedId={selectedId}
-          correctId={mode === "revealed" ? CORRECT : null}
-          onAnswer={(id) => {
-            setSelectedId(id);
-            setMode("submitting");
-          }}
-        />
-      </section>
+  // After the reveal, the next question.
+  useEffect(() => {
+    if (!reveal) return;
+    const timer = setTimeout(startQuestion, reveal.nextAt - Date.now());
+    return () => clearTimeout(timer);
+  }, [reveal]);
 
-      {(mode === "locked" || mode === "revealed") && (
-        <button
-          type="button"
-          onClick={startQuestion}
-          className="self-start text-sm font-semibold underline underline-offset-4"
-        >
-          Play again
-        </button>
+  return (
+    <section className="flex flex-col gap-4">
+      {/* The banner takes the timer's place, with the same offset. */}
+      {question && !reveal && (
+        <Countdown
+          endsAt={question.endsAt}
+          offset={question.offset}
+          durationMs={QUESTION_MS}
+        />
       )}
-    </div>
+      {question && reveal && (
+        <RevealBanner
+          endReason={reveal.endReason}
+          explanation={EXPLANATION}
+          nextAt={reveal.nextAt}
+          offset={question.offset}
+          revealMs={REVEAL_MS}
+        />
+      )}
+
+      <h2 className="text-xl font-semibold">
+        Which planet spins the opposite way to most others?
+      </h2>
+      <AnswerOptions
+        options={OPTIONS}
+        mode={mode}
+        selectedId={selectedId}
+        correctId={mode === "revealed" ? CORRECT : null}
+        onAnswer={(id) => {
+          setSelectedId(id);
+          setMode("submitting");
+        }}
+      />
+    </section>
   );
 }
