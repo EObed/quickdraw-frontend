@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 
 import { joinRoom, type JoinRoomState } from "@/app/join/actions";
 import { disabledAction, primaryAction } from "@/components/game-styles";
@@ -23,6 +23,17 @@ export function JoinRoomForm({ initialCode }: { initialCode: string }) {
   const [roomCode, setRoomCode] = useState(initialCode);
   const [displayName, setDisplayName] = useState("");
 
+  const roomCodeRef = useRef<HTMLInputElement>(null);
+  const displayNameRef = useRef<HTMLInputElement>(null);
+
+  // After a failed submit, move the cursor to the first field with a mistake.
+  // Screen readers then read that field and its error, which they wouldn't
+  // do just because the error text appeared.
+  useEffect(() => {
+    if (state.codeError) roomCodeRef.current?.focus();
+    else if (state.nameError) displayNameRef.current?.focus();
+  }, [state]);
+
   return (
     <form action={formAction} className="flex flex-col gap-8" noValidate>
       {/* Room code */}
@@ -31,6 +42,7 @@ export function JoinRoomForm({ initialCode }: { initialCode: string }) {
           Room code
         </label>
         <input
+          ref={roomCodeRef}
           id="roomCode"
           name="roomCode"
           value={roomCode}
@@ -61,6 +73,7 @@ export function JoinRoomForm({ initialCode }: { initialCode: string }) {
           Your name
         </label>
         <input
+          ref={displayNameRef}
           id="displayName"
           name="displayName"
           value={displayName}
