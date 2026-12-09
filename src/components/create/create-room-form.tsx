@@ -96,7 +96,8 @@ export function CreateRoomForm({ data }: { data: CategoriesData }) {
       {/* Category */}
       <fieldset className="flex flex-col gap-2">
         <legend className={cn(fieldLabel, "mb-2")}>Category</legend>
-        <div className="grid auto-rows-fr grid-cols-2 gap-2 sm:grid-cols-4">
+        {/* One per row on very narrow screens (a small phone zoomed in). */}
+        <div className="grid auto-rows-fr grid-cols-2 gap-2 max-[20rem]:grid-cols-1 sm:grid-cols-4">
           {categoryOptions.map((option) => (
             <div key={option.id}>
               <input
@@ -127,7 +128,8 @@ export function CreateRoomForm({ data }: { data: CategoriesData }) {
       {/* Question count */}
       <fieldset className="flex flex-col gap-2">
         <legend className={cn(fieldLabel, "mb-2")}>Questions</legend>
-        <div className="grid grid-cols-5 gap-2">
+        {/* Five in a row normally; wraps onto more rows when zoomed in. */}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(3rem,1fr))] gap-2">
           {QUESTION_COUNTS.map((count) => {
             const allowed = allowedCounts.includes(count);
             return (
