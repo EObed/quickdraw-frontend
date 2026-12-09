@@ -6,6 +6,9 @@ const actionBase =
 
 export const primaryAction = cn(
   actionBase,
+  // Keyboard focus: a yellow ring would vanish against the yellow button, so
+  // use a white ring with a dark gap between it and the button.
+  "focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background",
   "border-primary bg-primary text-primary-foreground shadow-[4px_4px_0_0_var(--color-foreground)] motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0.5 motion-safe:active:shadow-none",
 );
 
