@@ -233,6 +233,7 @@ function Slider({
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
+        aria-valuetext={`${value} seconds`}
         className="h-2 w-full cursor-pointer accent-primary"
       />
     </div>
