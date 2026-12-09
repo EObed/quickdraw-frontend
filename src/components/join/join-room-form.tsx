@@ -58,7 +58,6 @@ export function JoinRoomForm({ initialCode }: { initialCode: string }) {
             textInput,
             "h-16 text-center font-mono text-3xl tracking-[0.4em]",
           )}
-          placeholder="K7QX2M"
         />
         {state.codeError && (
           <p id="roomCode-error" className="text-sm text-destructive">
