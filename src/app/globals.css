@@ -127,4 +127,11 @@
   html {
     @apply font-sans;
   }
+  /* Glide to in-page links (like "How to play"), unless the player has
+     asked their device for less motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
 }
