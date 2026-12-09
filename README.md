@@ -19,10 +19,11 @@ Run the backend at the same time. Without it, the home page stays on
 
 ### Environment variables
 
-| Name                     | Where it's used              | Example                 |
-| ------------------------ | ---------------------------- | ----------------------- |
-| `API_URL`                | Server only (pages, actions) | `http://localhost:4000` |
-| `NEXT_PUBLIC_SOCKET_URL` | Browser (live game socket)   | `http://localhost:4000` |
+| Name                     | Where it's used                                                                                                      | Example                 |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| `API_URL`                | Server only (pages, actions)                                                                                         | `http://localhost:4000` |
+| `NEXT_PUBLIC_SOCKET_URL` | Browser (live game socket)                                                                                           | `http://localhost:4000` |
+| `QUICKDRAW_PROXY_SECRET` | Server only. Same value as the backend's `FRONTEND_PROXY_SECRET`, so rate limits count each player. Optional locally | 32+ random characters   |
 
 ### Scripts
 

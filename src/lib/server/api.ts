@@ -1,9 +1,21 @@
 import "server-only";
 
+import { headers as requestHeaders } from "next/headers";
+
 import type { ApiResponse } from "@/lib/contract";
-import { API_URL } from "@/lib/server/env";
+import { API_URL, PROXY_SECRET } from "@/lib/server/env";
 
 const REQUEST_TIMEOUT_MS = 20_000;
+
+/** The player's IP as seen by Vercel (or localhost in development). */
+async function playerIp(): Promise<string | undefined> {
+  const incoming = await requestHeaders();
+  return (
+    incoming.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    incoming.get("x-real-ip") ||
+    undefined
+  );
+}
 
 /**
  * Calls the game server from the Next.js server and returns its
@@ -17,6 +29,15 @@ export async function apiRequest<T>(
   const headers: Record<string, string> = { Accept: "application/json" };
   if (init.body !== undefined) headers["Content-Type"] = "application/json";
   if (init.token) headers.Authorization = `Bearer ${init.token}`;
+
+  // Every call comes from this server, so tell the game server which player
+  // it's for; otherwise all players would share one rate limit. The game
+  // server only trusts the IP together with the shared secret.
+  const ip = await playerIp();
+  if (PROXY_SECRET && ip) {
+    headers["X-QuickDraw-Proxy-Secret"] = PROXY_SECRET;
+    headers["X-QuickDraw-Client-IP"] = ip;
+  }
 
   try {
     const response = await fetch(`${API_URL}${path}`, {
