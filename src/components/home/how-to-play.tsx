@@ -54,7 +54,9 @@ export function HowToPlay() {
         {RULES.map((rule, index) => (
           <li
             key={rule.title}
-            className="flex gap-4 rounded-md border-2 border-border bg-card px-4 py-3"
+            // Very narrow screens (a small phone zoomed in): number above the
+            // text, so long words still fit.
+            className="flex gap-4 rounded-md border-2 border-border bg-card px-4 py-3 max-[20rem]:flex-col max-[20rem]:gap-2"
           >
             <span
               aria-hidden

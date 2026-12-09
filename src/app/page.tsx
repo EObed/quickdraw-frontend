@@ -13,8 +13,12 @@ export default function Home() {
           <p className="rounded-sm border border-border px-2 py-1 font-mono text-xs tracking-widest text-muted-foreground uppercase">
             Multiplayer trivia
           </p>
-          <h1 className="font-heading text-5xl leading-none tracking-tight sm:text-7xl">
-            Quick<span className="text-primary">Draw</span>
+          {/* On very narrow screens (a small phone zoomed in) the title gets
+              smaller and may break into QUICK / DRAW at the <wbr />. */}
+          <h1 className="font-heading text-5xl leading-none tracking-tight max-[20rem]:text-3xl sm:text-7xl">
+            Quick
+            <wbr />
+            <span className="text-primary">Draw</span>
           </h1>
           <p className="max-w-md text-lg text-muted-foreground">
             Fastest finger wins. Create a room, share the code, and race your
