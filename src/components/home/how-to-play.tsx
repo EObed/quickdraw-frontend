@@ -42,6 +42,9 @@ export function HowToPlay() {
     >
       <h2
         id="how-to-play"
+        // Lets the "How to play" link move the keyboard cursor here, not just
+        // scroll, so screen readers read the heading.
+        tabIndex={-1}
         className="scroll-mt-10 text-center font-heading text-3xl leading-none sm:text-4xl"
       >
         How to play
