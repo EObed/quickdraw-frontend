@@ -61,7 +61,8 @@ export function RoomCodeShare({ code }: { code: string }) {
           Room code
         </p>
         <p
-          className="-mr-[0.3em] font-mono text-5xl font-bold tracking-[0.3em] sm:text-6xl"
+          // Smaller on very narrow screens (a small phone zoomed in).
+          className="-mr-[0.3em] font-mono text-5xl font-bold tracking-[0.3em] max-[20rem]:text-2xl sm:text-6xl"
           aria-label={`Room code ${code.split("").join(" ")}`}
         >
           {code}
