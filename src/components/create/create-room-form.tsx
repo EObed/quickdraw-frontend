@@ -62,6 +62,17 @@ export function CreateRoomForm({ data }: { data: CategoriesData }) {
     ...data.categories.map((c) => ({ id: c.id, name: c.name })),
   ];
 
+  // Why some counts are greyed out, e.g. "Music doesn't have enough
+  // questions for more than 10." Empty when every count is allowed.
+  const categoryName =
+    categoryOptions.find((option) => option.id === category)?.name ?? "";
+  const countNote =
+    allowedCounts.length === QUESTION_COUNTS.length
+      ? ""
+      : allowedCounts.length === 0
+        ? `${categoryName} doesn't have enough questions yet.`
+        : `${categoryName} doesn't have enough questions for more than ${allowedCounts[allowedCounts.length - 1]}.`;
+
   return (
     <form action={formAction} className="flex flex-col gap-8" noValidate>
       {/* Display name */}
@@ -126,7 +137,10 @@ export function CreateRoomForm({ data }: { data: CategoriesData }) {
       </fieldset>
 
       {/* Question count */}
-      <fieldset className="flex flex-col gap-2">
+      <fieldset
+        className="flex flex-col gap-2"
+        aria-describedby={countNote ? "count-note" : undefined}
+      >
         <legend className={cn(fieldLabel, "mb-2")}>Questions</legend>
         {/* Five in a row normally; wraps onto more rows when zoomed in. */}
         <div className="grid grid-cols-[repeat(auto-fit,minmax(3rem,1fr))] gap-2">
@@ -158,6 +172,15 @@ export function CreateRoomForm({ data }: { data: CategoriesData }) {
             );
           })}
         </div>
+        {/* Always in the page so a new note is read out when the category
+            changes. */}
+        <p
+          id="count-note"
+          aria-live="polite"
+          className="min-h-5 text-sm text-muted-foreground md:text-center"
+        >
+          {countNote}
+        </p>
       </fieldset>
 
       {/* Timers */}
