@@ -4,6 +4,16 @@
 export const QUESTION_COUNTS = [10, 15, 20, 25, 30] as const;
 export type QuestionCount = (typeof QUESTION_COUNTS)[number];
 
+// Room setting limits and defaults (backend rooms.ts). A setting left out of
+// the create body gets its default.
+export const QUESTION_DURATION_SEC = { min: 10, max: 60, default: 20 } as const;
+export const REVEAL_DURATION_SEC = { min: 3, max: 8, default: 4 } as const;
+export const MAX_PLAYERS = { min: 2, max: 12, default: 12 } as const;
+
+// Status values are camelCase.
+export type RoomStatus = "waiting" | "inProgress" | "finished" | "closed";
+export type ConnectionStatus = "connected" | "disconnected";
+
 // Backend error codes (camelCase since 9 Dec 2026).
 export type ErrorCode =
   | "badRequest"
@@ -39,15 +49,12 @@ export type CategoriesData = {
   mixedBag: { questionCount: number; allowedQuestionCounts: QuestionCount[] };
 };
 
-// POST /api/rooms (backend checklist 2.2)
-export type CreateRoomData = {
+// Reply to both POST /api/rooms (create) and POST /api/rooms/:code/join.
+// The create body is flat and strict: { displayName, categoryId,
+// questionCount, questionDurationSec, revealDurationSec, maxPlayers };
+// any unknown field is rejected with validationError.
+export type PlayerSessionData = {
   roomCode: string;
-  playerId: string;
-  token: string;
-};
-
-// POST /api/rooms/:code/join (backend checklist 2.3)
-export type JoinRoomData = {
   playerId: string;
   token: string;
 };

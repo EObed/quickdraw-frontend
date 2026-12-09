@@ -6,7 +6,11 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { createRoom, type CreateRoomState } from "@/app/create/actions";
 import { disabledAction, primaryAction } from "@/components/game-styles";
 import type { CategoriesData, QuestionCount } from "@/lib/contract";
-import { QUESTION_COUNTS } from "@/lib/contract";
+import {
+  QUESTION_COUNTS,
+  QUESTION_DURATION_SEC,
+  REVEAL_DURATION_SEC,
+} from "@/lib/contract";
 import { DISPLAY_NAME_INPUT_MAX } from "@/lib/names";
 import { cn } from "@/lib/utils";
 
@@ -27,8 +31,12 @@ export function CreateRoomForm({ data }: { data: CategoriesData }) {
   const [displayName, setDisplayName] = useState("");
   const [category, setCategory] = useState(MIXED_BAG);
   const [questionCount, setQuestionCount] = useState<QuestionCount>(10);
-  const [questionDuration, setQuestionDuration] = useState(20);
-  const [revealDuration, setRevealDuration] = useState(4);
+  const [questionDuration, setQuestionDuration] = useState<number>(
+    QUESTION_DURATION_SEC.default,
+  );
+  const [revealDuration, setRevealDuration] = useState<number>(
+    REVEAL_DURATION_SEC.default,
+  );
 
   const displayNameRef = useRef<HTMLInputElement>(null);
 
@@ -197,8 +205,8 @@ export function CreateRoomForm({ data }: { data: CategoriesData }) {
         <Slider
           id="questionDurationSec"
           label="Time per question"
-          min={10}
-          max={60}
+          min={QUESTION_DURATION_SEC.min}
+          max={QUESTION_DURATION_SEC.max}
           step={5}
           value={questionDuration}
           onChange={setQuestionDuration}
@@ -206,8 +214,8 @@ export function CreateRoomForm({ data }: { data: CategoriesData }) {
         <Slider
           id="revealDurationSec"
           label="Answer shown for"
-          min={3}
-          max={8}
+          min={REVEAL_DURATION_SEC.min}
+          max={REVEAL_DURATION_SEC.max}
           step={1}
           value={revealDuration}
           onChange={setRevealDuration}

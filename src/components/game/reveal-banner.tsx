@@ -5,17 +5,18 @@ import type { ServerTime } from "@/lib/clock";
 import { useMsUntil } from "@/lib/use-ms-until";
 import { cn } from "@/lib/utils";
 
-// Why a question ended (G4). TEMPORARY: matches the backend's
-// QuestionEndReason; import it from src/shared after the sync (step 6.0).
+// Why a question ended (G4). TEMPORARY: the backend's values are camelCase
+// (allLockedOut is confirmed; check the others) - import it from src/shared
+// after the sync (step 6.0).
 export type QuestionEndReason =
-  "CORRECT_ANSWER" | "TIMEOUT" | "ALL_LOCKED_OUT" | "GAME_ENDED";
+  "correctAnswer" | "timeout" | "allLockedOut" | "gameEnded";
 
 // Never names who answered (§24.1).
 const HEADLINES: Record<QuestionEndReason, string> = {
-  CORRECT_ANSWER: "This question has been answered",
-  TIMEOUT: "Time's up, nobody got it",
-  ALL_LOCKED_OUT: "Everyone was locked out",
-  GAME_ENDED: "The host ended the game",
+  correctAnswer: "This question has been answered",
+  timeout: "Time's up, nobody got it",
+  allLockedOut: "Everyone was locked out",
+  gameEnded: "The host ended the game",
 };
 
 /**
@@ -48,7 +49,7 @@ export function RevealBanner({
   const share = revealMs > 0 ? Math.min(1, left / revealMs) : 0;
 
   const headline = HEADLINES[endReason];
-  const answered = endReason === "CORRECT_ANSWER";
+  const answered = endReason === "correctAnswer";
 
   return (
     <div

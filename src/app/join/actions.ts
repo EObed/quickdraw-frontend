@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import type { JoinRoomData } from "@/lib/contract";
+import type { PlayerSessionData } from "@/lib/contract";
 import { friendlyError } from "@/lib/errors";
 import { displayNameSchema } from "@/lib/names";
 import { roomCodeSchema } from "@/lib/room-code";
@@ -41,7 +41,7 @@ export async function joinRoom(
   }
 
   const { roomCode, displayName } = parsed.data;
-  const result = await apiRequest<JoinRoomData>(
+  const result = await apiRequest<PlayerSessionData>(
     `/api/rooms/${encodeURIComponent(roomCode)}/join`,
     { method: "POST", body: { displayName } },
   );
@@ -56,6 +56,8 @@ export async function joinRoom(
     return { error: friendlyError(result.code) };
   }
 
-  await saveRoomSession(roomCode, result.data);
-  redirect(`/room/${roomCode}`);
+  // Use the server's spelling of the code, like Create does.
+  const { roomCode: code, playerId, token } = result.data;
+  await saveRoomSession(code, { playerId, token });
+  redirect(`/room/${code}`);
 }

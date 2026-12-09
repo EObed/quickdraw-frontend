@@ -5,7 +5,9 @@ import { z } from "zod";
 
 import {
   QUESTION_COUNTS,
-  type CreateRoomData,
+  QUESTION_DURATION_SEC,
+  REVEAL_DURATION_SEC,
+  type PlayerSessionData,
   type QuestionCount,
 } from "@/lib/contract";
 import { friendlyError } from "@/lib/errors";
@@ -28,8 +30,16 @@ const createRoomSchema = z.object({
     .refine((n): n is QuestionCount =>
       QUESTION_COUNTS.includes(n as QuestionCount),
     ),
-  questionDurationSec: z.coerce.number().int().min(10).max(60),
-  revealDurationSec: z.coerce.number().int().min(3).max(8),
+  questionDurationSec: z.coerce
+    .number()
+    .int()
+    .min(QUESTION_DURATION_SEC.min)
+    .max(QUESTION_DURATION_SEC.max),
+  revealDurationSec: z.coerce
+    .number()
+    .int()
+    .min(REVEAL_DURATION_SEC.min)
+    .max(REVEAL_DURATION_SEC.max),
 });
 
 /**
@@ -52,7 +62,7 @@ export async function createRoom(
   }
 
   const { displayName, category, ...settings } = parsed.data;
-  const result = await apiRequest<CreateRoomData>("/api/rooms", {
+  const result = await apiRequest<PlayerSessionData>("/api/rooms", {
     method: "POST",
     body: {
       displayName,

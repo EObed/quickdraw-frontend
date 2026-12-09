@@ -87,7 +87,7 @@ export function AnswersPreview() {
   useEffect(() => {
     if (!question || reveal) return;
     const timer = setTimeout(
-      () => closeQuestion("TIMEOUT"),
+      () => closeQuestion("timeout"),
       question.endsAt - Date.now(),
     );
     return () => clearTimeout(timer);
@@ -101,7 +101,7 @@ export function AnswersPreview() {
         if (selectedId === CORRECT) {
           setScore((n) => n + 1);
           setFeedback("won");
-          closeQuestion("CORRECT_ANSWER");
+          closeQuestion("correctAnswer");
         } else {
           setFeedback("lockedOut");
           setMode("locked");
@@ -111,7 +111,7 @@ export function AnswersPreview() {
     }
     if (mode === "locked") {
       const timer = setTimeout(
-        () => closeQuestion("ALL_LOCKED_OUT"),
+        () => closeQuestion("allLockedOut"),
         SERVER_REPLY_MS * 1.5,
       );
       return () => clearTimeout(timer);
@@ -124,7 +124,7 @@ export function AnswersPreview() {
     if (mode !== "ready" && mode !== "submitting") return;
     setSelectedId(null);
     setFeedback("tooSlow");
-    closeQuestion("CORRECT_ANSWER");
+    closeQuestion("correctAnswer");
   }
 
   // After the reveal, the next question.
