@@ -8,7 +8,7 @@ const REQUEST_TIMEOUT_MS = 20_000;
 /**
  * Calls the game server from the Next.js server and returns its
  * `{ ok, data }` / `{ ok: false, code, message }` reply. Network failures and
- * unexpected replies become INTERNAL_ERROR, so callers handle one shape.
+ * unexpected replies become internalError, so callers handle one shape.
  */
 export async function apiRequest<T>(
   path: string,
@@ -34,7 +34,7 @@ export async function apiRequest<T>(
 
   return {
     ok: false,
-    code: "INTERNAL_ERROR",
+    code: "internalError",
     message: "The game server could not be reached",
   };
 }

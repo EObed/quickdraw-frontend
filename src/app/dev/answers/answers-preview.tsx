@@ -119,7 +119,7 @@ export function AnswersPreview() {
   }, [mode, selectedId]);
 
   // Another player is first. An answer still on its way gets the server's
-  // QUESTION_CLOSED reply, which counts as "too slow", not as an error.
+  // questionClosed reply, which counts as "too slow", not as an error.
   function someoneElseAnswers() {
     if (mode !== "ready" && mode !== "submitting") return;
     setSelectedId(null);

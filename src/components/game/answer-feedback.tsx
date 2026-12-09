@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
  * - won:       they were first with the right answer
  * - lockedOut: they answered wrong
  * - tooSlow:   someone else got it first (also when their answer arrived
- *              just after the question closed, the QUESTION_CLOSED reply)
+ *              just after the question closed, the questionClosed reply)
  * Nobody is ever told about anyone else's answer.
  */
 export type FeedbackKind = "won" | "lockedOut" | "tooSlow";

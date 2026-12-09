@@ -48,7 +48,7 @@ export async function createRoom(
     );
     return nameIssue
       ? { nameError: nameIssue.message }
-      : { error: friendlyError("VALIDATION_ERROR") };
+      : { error: friendlyError("validationError") };
   }
 
   const { displayName, category, ...settings } = parsed.data;
@@ -62,7 +62,7 @@ export async function createRoom(
   });
 
   if (!result.ok) {
-    return result.code === "NAME_TAKEN"
+    return result.code === "nameTaken"
       ? { nameError: friendlyError(result.code) }
       : { error: friendlyError(result.code) };
   }

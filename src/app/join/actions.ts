@@ -47,10 +47,10 @@ export async function joinRoom(
   );
 
   if (!result.ok) {
-    if (result.code === "NAME_TAKEN") {
+    if (result.code === "nameTaken") {
       return { nameError: friendlyError(result.code) };
     }
-    if (result.code === "ROOM_NOT_FOUND") {
+    if (result.code === "roomNotFound") {
       return { codeError: friendlyError(result.code) };
     }
     return { error: friendlyError(result.code) };

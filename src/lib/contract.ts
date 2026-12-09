@@ -4,21 +4,23 @@
 export const QUESTION_COUNTS = [10, 15, 20, 25, 30] as const;
 export type QuestionCount = (typeof QUESTION_COUNTS)[number];
 
+// Backend error codes (camelCase since 9 Dec 2026).
 export type ErrorCode =
-  | "VALIDATION_ERROR"
-  | "UNAUTHORIZED"
-  | "NOT_HOST"
-  | "NOT_IN_SHOOTOUT"
-  | "NOT_FOUND"
-  | "ROOM_NOT_FOUND"
-  | "ROOM_FULL"
-  | "NAME_TAKEN"
-  | "GAME_ALREADY_STARTED"
-  | "NOT_ENOUGH_QUESTIONS"
-  | "QUESTION_CLOSED"
-  | "ALREADY_ANSWERED"
-  | "RATE_LIMITED"
-  | "INTERNAL_ERROR";
+  | "badRequest"
+  | "validationError"
+  | "unauthorized"
+  | "notHost"
+  | "notInShootout"
+  | "notFound"
+  | "roomNotFound"
+  | "roomFull"
+  | "nameTaken"
+  | "gameAlreadyStarted"
+  | "notEnoughQuestions"
+  | "questionClosed"
+  | "alreadyAnswered"
+  | "rateLimited"
+  | "internalError";
 
 export type ErrorResponse = { ok: false; code: ErrorCode; message: string };
 export type ApiResponse<T> = { ok: true; data: T } | ErrorResponse;
