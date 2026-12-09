@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 
 import { joinRoom, type JoinRoomState } from "@/app/join/actions";
 import { disabledAction, primaryAction } from "@/components/game-styles";
-import { DISPLAY_NAME_MAX } from "@/lib/names";
+import { DISPLAY_NAME_INPUT_MAX } from "@/lib/names";
 import { normalizeRoomCode, ROOM_CODE_LENGTH } from "@/lib/room-code";
 import { cn } from "@/lib/utils";
 
@@ -77,7 +77,7 @@ export function JoinRoomForm({ initialCode }: { initialCode: string }) {
           name="displayName"
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
-          maxLength={DISPLAY_NAME_MAX}
+          maxLength={DISPLAY_NAME_INPUT_MAX}
           autoComplete="nickname"
           // The code is already filled in from a share link: start on the name.
           autoFocus={initialCode.length === ROOM_CODE_LENGTH}

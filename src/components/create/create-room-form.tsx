@@ -7,7 +7,7 @@ import { createRoom, type CreateRoomState } from "@/app/create/actions";
 import { disabledAction, primaryAction } from "@/components/game-styles";
 import type { CategoriesData, QuestionCount } from "@/lib/contract";
 import { QUESTION_COUNTS } from "@/lib/contract";
-import { DISPLAY_NAME_MAX } from "@/lib/names";
+import { DISPLAY_NAME_INPUT_MAX } from "@/lib/names";
 import { cn } from "@/lib/utils";
 
 const MIXED_BAG = "mixed";
@@ -87,7 +87,7 @@ export function CreateRoomForm({ data }: { data: CategoriesData }) {
           name="displayName"
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
-          maxLength={DISPLAY_NAME_MAX}
+          maxLength={DISPLAY_NAME_INPUT_MAX}
           autoComplete="nickname"
           required
           aria-invalid={state.nameError ? true : undefined}
