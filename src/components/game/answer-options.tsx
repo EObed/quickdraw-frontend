@@ -33,6 +33,7 @@ export function AnswerOptions({
   selectedId = null,
   correctId = null,
   onAnswer,
+  feedback,
 }: {
   options: AnswerOption[];
   mode: AnswerMode;
@@ -41,6 +42,8 @@ export function AnswerOptions({
   /** The correct answer; only known once the question is revealed. */
   correctId?: string | null;
   onAnswer?: (id: string) => void;
+  /** This player's private message (AnswerFeedback), shown under the answers. */
+  feedback?: React.ReactNode;
 }) {
   const canAnswer = mode === "ready" && onAnswer !== undefined;
 
@@ -163,7 +166,12 @@ export function AnswerOptions({
       <p
         role="status"
         aria-live="polite"
-        className="flex min-h-5 items-center justify-center gap-2 text-sm text-muted-foreground"
+        className={cn(
+          "flex items-center justify-center gap-2 text-sm text-muted-foreground",
+          // Keeps space for "Submitting answer..." so nothing jumps, except
+          // when a private message takes that spot.
+          !feedback && "min-h-5",
+        )}
       >
         {mode === "submitting" && (
           <>
@@ -175,6 +183,8 @@ export function AnswerOptions({
           </>
         )}
       </p>
+
+      {feedback}
     </div>
   );
 }

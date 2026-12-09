@@ -3,6 +3,10 @@
 import { useEffect, useState } from "react";
 
 import {
+  AnswerFeedback,
+  type FeedbackKind,
+} from "@/components/game/answer-feedback";
+import {
   AnswerOptions,
   type AnswerMode,
   type AnswerOption,
@@ -38,6 +42,8 @@ const SERVER_REPLY_MS = 1_000;
  * - A wrong answer locks you out; you're the only player, so the question
  *   then closes as "everyone was locked out".
  * - Wait 20 s: it closes as "time's up".
+ * - "Someone else answers" pretends another player got it first (even if
+ *   your answer is on its way), so you see "Too slow".
  * After the reveal, the next question starts by itself.
  */
 export function AnswersPreview() {
@@ -51,6 +57,8 @@ export function AnswersPreview() {
     endReason: QuestionEndReason;
     nextAt: number;
   } | null>(null);
+  const [feedback, setFeedback] = useState<FeedbackKind | null>(null);
+  const [score, setScore] = useState(0);
 
   function startQuestion() {
     const serverNow = Date.now();
@@ -59,6 +67,7 @@ export function AnswersPreview() {
       offset: getClockOffset(serverNow),
     });
     setReveal(null);
+    setFeedback(null);
     setMode("ready");
     setSelectedId(null);
   }
@@ -89,8 +98,14 @@ export function AnswersPreview() {
   useEffect(() => {
     if (mode === "submitting") {
       const timer = setTimeout(() => {
-        if (selectedId === CORRECT) closeQuestion("CORRECT_ANSWER");
-        else setMode("locked");
+        if (selectedId === CORRECT) {
+          setScore((n) => n + 1);
+          setFeedback("won");
+          closeQuestion("CORRECT_ANSWER");
+        } else {
+          setFeedback("lockedOut");
+          setMode("locked");
+        }
       }, SERVER_REPLY_MS);
       return () => clearTimeout(timer);
     }
@@ -102,6 +117,15 @@ export function AnswersPreview() {
       return () => clearTimeout(timer);
     }
   }, [mode, selectedId]);
+
+  // Another player is first. An answer still on its way gets the server's
+  // QUESTION_CLOSED reply, which counts as "too slow", not as an error.
+  function someoneElseAnswers() {
+    if (mode !== "ready" && mode !== "submitting") return;
+    setSelectedId(null);
+    setFeedback("tooSlow");
+    closeQuestion("CORRECT_ANSWER");
+  }
 
   // After the reveal, the next question.
   useEffect(() => {
@@ -142,7 +166,30 @@ export function AnswersPreview() {
           setSelectedId(id);
           setMode("submitting");
         }}
+        feedback={
+          feedback && (
+            <AnswerFeedback
+              kind={feedback}
+              score={score}
+              correctAnswer={
+                mode === "revealed"
+                  ? OPTIONS.find((o) => o.id === CORRECT)?.text
+                  : null
+              }
+            />
+          )
+        }
       />
+
+      {/* Dev only: there are no other players in the preview. */}
+      <button
+        type="button"
+        onClick={someoneElseAnswers}
+        disabled={mode !== "ready" && mode !== "submitting"}
+        className="self-start rounded-md border-2 border-dashed border-border px-3 py-1.5 font-mono text-xs tracking-wider text-muted-foreground uppercase hover:text-foreground disabled:opacity-40"
+      >
+        Dev: someone else answers
+      </button>
     </section>
   );
 }
