@@ -5,7 +5,7 @@ import {
   primaryAction,
   secondaryAction,
 } from "@/components/game-styles";
-import { StatusAnnouncer } from "@/components/home/status-announcer";
+import { StatusAnnouncer } from "@/components/status-announcer";
 import { cn } from "@/lib/utils";
 
 type ServerState = "waking" | "online" | "offline";

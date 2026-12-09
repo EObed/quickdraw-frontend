@@ -1,11 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
-import { msUntil, type ServerTime } from "@/lib/clock";
+import type { ServerTime } from "@/lib/clock";
+import { useMsUntil } from "@/lib/use-ms-until";
 import { cn } from "@/lib/utils";
-
-const TICK_MS = 100;
 
 // Colour by the share of time left: green for the first half, yellow down
 // to the last quarter, red for the last quarter. With the default 20 s
@@ -33,23 +30,7 @@ export function Countdown({
   /** The full time for this question, for the bar and colours. */
   durationMs: number;
 }) {
-  // null until the first tick in the browser, so the server-rendered HTML
-  // and the browser's first render agree.
-  const [msLeft, setMsLeft] = useState<number | null>(null);
-
-  useEffect(() => {
-    const tick = () => {
-      const left = msUntil(endsAt, offset);
-      setMsLeft(left);
-      if (left === 0) clearInterval(timer);
-    };
-    const timer = setInterval(tick, TICK_MS);
-    const first = requestAnimationFrame(tick);
-    return () => {
-      clearInterval(timer);
-      cancelAnimationFrame(first);
-    };
-  }, [endsAt, offset]);
+  const msLeft = useMsUntil(endsAt, offset);
 
   const left = msLeft ?? durationMs;
   const seconds = Math.ceil(left / 1000);
