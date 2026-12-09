@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useActionState, useEffect, useRef, useState } from "react";
 
 import { createRoom, type CreateRoomState } from "@/app/create/actions";
@@ -15,7 +16,7 @@ const fieldLabel =
   "font-mono text-xs tracking-widest text-muted-foreground uppercase";
 
 const tile =
-  "flex cursor-pointer flex-col gap-1 rounded-md border-2 border-border bg-card px-4 py-3 text-left transition-colors peer-checked:border-primary peer-checked:bg-primary/10 peer-focus-visible:ring-3 peer-focus-visible:ring-ring/60 hover:border-foreground/40";
+  "flex cursor-pointer flex-col gap-1 rounded-md border-2 border-border bg-card px-4 py-3 text-left transition-colors peer-checked:border-primary peer-checked:bg-primary/10 peer-focus-visible:ring-3 peer-focus-visible:ring-foreground peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background hover:border-foreground/40";
 
 export function CreateRoomForm({ data }: { data: CategoriesData }) {
   const [state, formAction, pending] = useActionState<
@@ -124,7 +125,15 @@ export function CreateRoomForm({ data }: { data: CategoriesData }) {
                 htmlFor={`category-${option.id}`}
                 className={cn(tile, "h-full")}
               >
-                <span className="font-semibold">{option.name}</span>
+                <span className="flex items-start justify-between gap-2 font-semibold">
+                  {option.name}
+                  {category === option.id && (
+                    <Check
+                      aria-hidden
+                      className="size-5 shrink-0 text-primary"
+                    />
+                  )}
+                </span>
                 {option.detail && (
                   <span className="text-xs text-muted-foreground">
                     {option.detail}
@@ -162,7 +171,7 @@ export function CreateRoomForm({ data }: { data: CategoriesData }) {
                   htmlFor={`count-${count}`}
                   className={cn(
                     tile,
-                    "items-center px-0 font-heading text-lg",
+                    "items-center px-0 font-heading text-lg peer-checked:bg-primary peer-checked:text-primary-foreground",
                     !allowed && "cursor-not-allowed opacity-30",
                   )}
                 >
