@@ -19,7 +19,9 @@ export default function CreatePage() {
           >
             Quick<span className="text-primary">Draw</span>
           </Link>
-          <h1 className="font-heading text-4xl leading-none sm:text-5xl">
+          {/* Smaller on very narrow screens (e.g. a small phone zoomed to
+              200%), where "CREATE" would stick out past the edge. */}
+          <h1 className="font-heading text-4xl leading-none max-[20rem]:text-2xl sm:text-5xl">
             Create a room
           </h1>
           <p className="text-muted-foreground">
