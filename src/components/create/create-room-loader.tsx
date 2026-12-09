@@ -15,7 +15,10 @@ export async function CreateRoomLoader() {
 
   if (!result.ok) {
     return (
-      <div role="alert" className="flex flex-col items-start gap-3">
+      <div
+        role="alert"
+        className="flex flex-col items-start gap-3 md:items-center md:text-center"
+      >
         <p className="text-muted-foreground">
           We couldn&apos;t load the categories. The game server may still be
           waking up.

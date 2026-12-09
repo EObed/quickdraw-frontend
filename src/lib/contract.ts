@@ -43,3 +43,9 @@ export type CreateRoomData = {
   playerId: string;
   token: string;
 };
+
+// POST /api/rooms/:code/join (backend checklist 2.3)
+export type JoinRoomData = {
+  playerId: string;
+  token: string;
+};

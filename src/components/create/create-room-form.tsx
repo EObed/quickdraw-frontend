@@ -48,17 +48,9 @@ export function CreateRoomForm({ data }: { data: CategoriesData }) {
     }
   }
 
-  const categoryOptions = [
-    {
-      id: MIXED_BAG,
-      name: "Mixed Bag",
-      detail: `All categories · ${data.mixedBag.questionCount} questions`,
-    },
-    ...data.categories.map((c) => ({
-      id: c.id,
-      name: c.name,
-      detail: `${c.questionCount} questions`,
-    })),
+  const categoryOptions: { id: string; name: string; detail?: string }[] = [
+    { id: MIXED_BAG, name: "Mixed Bag", detail: "All categories" },
+    ...data.categories.map((c) => ({ id: c.id, name: c.name })),
   ];
 
   return (
@@ -82,7 +74,10 @@ export function CreateRoomForm({ data }: { data: CategoriesData }) {
           placeholder="e.g. Ama"
         />
         {state.nameError && (
-          <p id="displayName-error" className="text-sm text-destructive">
+          <p
+            id="displayName-error"
+            className="text-sm text-destructive md:text-center"
+          >
             {state.nameError}
           </p>
         )}
@@ -91,7 +86,7 @@ export function CreateRoomForm({ data }: { data: CategoriesData }) {
       {/* Category */}
       <fieldset className="flex flex-col gap-2">
         <legend className={cn(fieldLabel, "mb-2")}>Category</legend>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid auto-rows-fr grid-cols-2 gap-2 sm:grid-cols-4">
           {categoryOptions.map((option) => (
             <div key={option.id}>
               <input
@@ -103,11 +98,16 @@ export function CreateRoomForm({ data }: { data: CategoriesData }) {
                 onChange={() => chooseCategory(option.id)}
                 className="peer sr-only"
               />
-              <label htmlFor={`category-${option.id}`} className={tile}>
+              <label
+                htmlFor={`category-${option.id}`}
+                className={cn(tile, "h-full")}
+              >
                 <span className="font-semibold">{option.name}</span>
-                <span className="text-xs text-muted-foreground">
-                  {option.detail}
-                </span>
+                {option.detail && (
+                  <span className="text-xs text-muted-foreground">
+                    {option.detail}
+                  </span>
+                )}
               </label>
             </div>
           ))}
@@ -171,7 +171,7 @@ export function CreateRoomForm({ data }: { data: CategoriesData }) {
       </div>
 
       {state.error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-destructive md:text-center">
           {state.error}
         </p>
       )}
