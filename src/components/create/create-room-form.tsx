@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 
 import { createRoom, type CreateRoomState } from "@/app/create/actions";
 import { disabledAction, primaryAction } from "@/components/game-styles";
@@ -28,6 +28,15 @@ export function CreateRoomForm({ data }: { data: CategoriesData }) {
   const [questionCount, setQuestionCount] = useState<QuestionCount>(10);
   const [questionDuration, setQuestionDuration] = useState(20);
   const [revealDuration, setRevealDuration] = useState(4);
+
+  const displayNameRef = useRef<HTMLInputElement>(null);
+
+  // After a failed submit, move the cursor to the name box so screen readers
+  // read its error. (The Create button is turned off while waiting, which
+  // would otherwise leave the cursor nowhere.)
+  useEffect(() => {
+    if (state.nameError) displayNameRef.current?.focus();
+  }, [state]);
 
   const allowedCounts =
     category === MIXED_BAG
@@ -61,6 +70,7 @@ export function CreateRoomForm({ data }: { data: CategoriesData }) {
           Your name
         </label>
         <input
+          ref={displayNameRef}
           id="displayName"
           name="displayName"
           value={displayName}
