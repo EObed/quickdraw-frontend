@@ -5,11 +5,13 @@ import { useEffect, useState } from "react";
 import type { AnswerOption } from "@/components/game/answer-options";
 import type { QuestionEndReason } from "@/components/game/reveal-banner";
 import { EndGameControl } from "@/components/spectator/end-game-control";
+import { FullscreenButton } from "@/components/spectator/fullscreen-button";
 import {
   ScreenQuestion,
   type ClosedQuestion,
 } from "@/components/spectator/screen-question";
 import { getClockOffset } from "@/lib/clock";
+import { useKeepAwake } from "@/lib/use-keep-awake";
 
 const QUESTIONS: {
   text: string;
@@ -58,6 +60,8 @@ const devButton =
  * the next question starts by itself.
  */
 export function ScreenPreview() {
+  // Every screen in the room stays on, this one included.
+  useKeepAwake();
   const [number, setNumber] = useState(1);
   const [question, setQuestion] = useState<{
     endsAt: number;
@@ -131,9 +135,12 @@ export function ScreenPreview() {
       {/* Wraps on very narrow screens so End game never sticks out. */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <h1 className="font-heading text-xl">QuickDraw</h1>
-        {!ended && (
-          <EndGameControl ending={ending} onEnd={() => setEnding(true)} />
-        )}
+        <div className="flex flex-wrap items-start gap-2">
+          <FullscreenButton />
+          {!ended && (
+            <EndGameControl ending={ending} onEnd={() => setEnding(true)} />
+          )}
+        </div>
       </div>
 
       {ended ? (

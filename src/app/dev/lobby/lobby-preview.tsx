@@ -6,7 +6,9 @@ import { PlayerList } from "@/components/lobby/player-list";
 import { SettingsSummary } from "@/components/lobby/settings-summary";
 import { StartGame } from "@/components/lobby/start-game";
 import { RoomCodeShare } from "@/components/room/room-code-share";
+import { FullscreenButton } from "@/components/spectator/fullscreen-button";
 import type { LobbyPlayer } from "@/lib/contract";
+import { useKeepAwake } from "@/lib/use-keep-awake";
 import { cn } from "@/lib/utils";
 
 const MAX_PLAYERS = 12;
@@ -68,6 +70,8 @@ export function LobbyPreview() {
   const next = OTHERS.find((o) => !others.some((p) => p.id === o.id));
   const youId = viewAsHost ? HOST_ID : "p2";
   const bigScreen = viewAsHost && hostSpectates;
+  // Every screen in the room stays on (players and a spectating host).
+  useKeepAwake();
 
   const start = started ? (
     <p className="text-center font-semibold">(Dev) The game would start now.</p>
@@ -88,6 +92,7 @@ export function LobbyPreview() {
         bigScreen ? "max-w-6xl" : "max-w-md",
       )}
     >
+      {bigScreen && <FullscreenButton className="self-end" />}
       <h1 className="text-center font-heading text-3xl leading-none">Lobby</h1>
 
       {bigScreen ? (

@@ -7,6 +7,7 @@ import {
   type DecidedBy,
   type Standing,
 } from "@/components/results/results-screen";
+import { useKeepAwake } from "@/lib/use-keep-awake";
 import { cn } from "@/lib/utils";
 
 // Sample endings. Scores are as the server would send them, highest first.
@@ -57,6 +58,8 @@ const devButton =
 
 /** The results screen for each way a game can end, from different seats. */
 export function ResultsPreview() {
+  // Every screen in the room stays on (players and a spectating host).
+  useKeepAwake();
   const [decidedBy, setDecidedBy] = useState<DecidedBy>("score");
   const [viewer, setViewer] = useState<keyof typeof VIEWERS>("ama");
   const scenario = SCENARIOS[decidedBy];

@@ -22,6 +22,7 @@ import {
   ScreenQuestion,
   type ClosedQuestion,
 } from "@/components/spectator/screen-question";
+import { useKeepAwake } from "@/lib/use-keep-awake";
 import { cn } from "@/lib/utils";
 
 // Sample shootout: Ama and Kofi tied on 5; Kwame watches.
@@ -117,6 +118,8 @@ function newRound(index: number, endsAt = Date.now() + QUESTION_MS): Round {
  * and the big screen.
  */
 export function ShootoutPreview() {
+  // Every screen in the room stays on (players and a spectating host).
+  useKeepAwake();
   const [viewer, setViewer] = useState<Viewer>("ama");
   // Times are set in the browser only (never while the page is pre-rendered).
   const [introAt, setIntroAt] = useState<number | null>(null);

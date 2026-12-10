@@ -17,6 +17,7 @@ import {
   type QuestionEndReason,
 } from "@/components/game/reveal-banner";
 import { getClockOffset } from "@/lib/clock";
+import { useKeepAwake } from "@/lib/use-keep-awake";
 
 // Sample question. The long option checks that text wraps nicely.
 const OPTIONS: AnswerOption[] = [
@@ -47,6 +48,8 @@ const SERVER_REPLY_MS = 1_000;
  * After the reveal, the next question starts by itself.
  */
 export function AnswersPreview() {
+  // Every screen in the room stays on (players and a spectating host).
+  useKeepAwake();
   const [mode, setMode] = useState<AnswerMode>("ready");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [question, setQuestion] = useState<{
