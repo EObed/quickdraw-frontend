@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Copy, Share2 } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { secondaryAction } from "@/components/game-styles";
@@ -14,7 +15,8 @@ const FEEDBACK_MS = 2_000;
  * computers it copies the invite message and the join link (/join?code=...).
  *
  * size="screen" is for a spectating host's big screen (a laptop on a TV):
- * a huge code plus the join address, readable from across the room.
+ * a huge code plus the join address, readable from across the room, and a
+ * QR code that opens /join?code=... so people can join by scanning the TV.
  */
 export function RoomCodeShare({
   code,
@@ -23,11 +25,12 @@ export function RoomCodeShare({
   code: string;
   size?: "normal" | "screen";
 }) {
-  const host = useSyncExternalStore(
+  const origin = useSyncExternalStore(
     noSubscribe,
-    () => window.location.host,
+    () => window.location.origin,
     () => "",
   );
+  const host = origin.replace(/^https?:\/\//, "");
   const [message, setMessage] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -68,8 +71,8 @@ export function RoomCodeShare({
     showMessage(copied ? "Invite link copied!" : "Couldn't copy the link.");
   }
 
-  return (
-    <div className="flex w-full flex-col items-center gap-5">
+  const codeBlock = (
+    <div className="flex min-w-0 flex-col items-center gap-5">
       <div className="flex flex-col items-center gap-1">
         <p className="font-mono text-xs tracking-widest text-muted-foreground uppercase">
           Room code
@@ -92,6 +95,37 @@ export function RoomCodeShare({
         <p className="text-center text-xl wrap-anywhere text-muted-foreground sm:text-3xl">
           Join at <span className="font-mono text-foreground">{host}/join</span>
         </p>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="flex w-full flex-col items-center gap-5">
+      {size === "screen" && origin ? (
+        <div className="flex w-full flex-col items-center justify-center gap-8 lg:flex-row lg:gap-16">
+          {codeBlock}
+          <figure className="flex flex-col items-center gap-2">
+            {/* Black on white with a quiet border: what phone cameras read
+                best, whatever the theme. */}
+            <div className="w-full max-w-40 rounded-md bg-white p-3 sm:max-w-48 lg:max-w-56">
+              <QRCodeSVG
+                role="img"
+                aria-label={`QR code to join room ${code.split("").join(" ")}`}
+                value={`${origin}/join?code=${code}`}
+                size={224}
+                level="M"
+                bgColor="#ffffff"
+                fgColor="#000000"
+                className="h-auto w-full"
+              />
+            </div>
+            <figcaption className="font-mono text-sm tracking-widest text-muted-foreground uppercase lg:text-base">
+              Scan to join
+            </figcaption>
+          </figure>
+        </div>
+      ) : (
+        codeBlock
       )}
 
       <div className="flex w-full flex-col gap-3 sm:flex-row">
