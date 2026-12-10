@@ -10,9 +10,7 @@ export default function LobbyPreviewPage() {
 
   return (
     <main className="flex flex-1 flex-col px-6 py-10">
-      <div className="mx-auto flex w-full max-w-md flex-col gap-10">
-        <LobbyPreview />
-      </div>
+      <LobbyPreview />
     </main>
   );
 }
