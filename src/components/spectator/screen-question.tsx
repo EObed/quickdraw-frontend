@@ -48,6 +48,7 @@ export function ScreenQuestion({
   closed,
   revealMs,
   nextLabel = "Next question",
+  label,
 }: {
   number: number;
   total: number;
@@ -64,12 +65,14 @@ export function ScreenQuestion({
   revealMs: number;
   /** What comes next, e.g. "Results" after the last question. */
   nextLabel?: string;
+  /** Replaces "Question 3 of 10", e.g. "Shootout · Question 2 of 5". */
+  label?: string;
 }) {
   return (
     <div className="flex w-full flex-col gap-8 lg:gap-12">
       <div className="flex flex-col gap-3 text-center">
         <p className="font-mono text-base tracking-widest text-muted-foreground uppercase lg:text-xl">
-          Question {number} of {total}
+          {label ?? `Question ${number} of ${total}`}
         </p>
         {/* Plain text only: never rendered as HTML. */}
         <h2 className="text-3xl leading-tight font-semibold text-balance wrap-anywhere lg:text-5xl">
