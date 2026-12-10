@@ -17,11 +17,13 @@ const ANNOUNCE_AT_SECONDS = [10, 5];
  * Counts down to the server's deadline (`endsAt`), corrected by the clock
  * `offset` (G20), as a big seconds number and a shrinking bar. Display
  * only: reaching 0 doesn't close anything, the server decides that.
+ * size="screen" is for a spectating host's big screen.
  */
 export function Countdown({
   endsAt,
   offset,
   durationMs,
+  size = "normal",
 }: {
   /** The server's deadline. */
   endsAt: ServerTime;
@@ -29,6 +31,7 @@ export function Countdown({
   offset: number;
   /** The full time for this question, for the bar and colours. */
   durationMs: number;
+  size?: "normal" | "screen";
 }) {
   const msLeft = useMsUntil(endsAt, offset);
 
@@ -50,7 +53,8 @@ export function Countdown({
       <p
         role="timer"
         className={cn(
-          "self-center font-heading text-4xl leading-none tabular-nums",
+          "self-center font-heading leading-none tabular-nums",
+          size === "screen" ? "text-6xl lg:text-8xl" : "text-4xl",
           colour === "green" && "text-success",
           colour === "yellow" && "text-primary",
           colour === "red" && "text-destructive motion-safe:animate-pulse",
@@ -62,7 +66,10 @@ export function Countdown({
 
       <div
         aria-hidden
-        className="h-3 w-full overflow-hidden rounded-full bg-card"
+        className={cn(
+          "w-full overflow-hidden rounded-full bg-card",
+          size === "screen" ? "h-5" : "h-3",
+        )}
       >
         <div
           className={cn(
