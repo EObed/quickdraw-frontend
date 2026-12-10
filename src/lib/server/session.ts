@@ -25,3 +25,31 @@ export async function saveRoomSession(roomCode: string, session: RoomSession) {
     maxAge: SESSION_MAX_AGE_SEC,
   });
 }
+
+/**
+ * The player's saved session for this room, or null if they haven't joined
+ * it on this device (or the cookie is damaged).
+ */
+export async function readRoomSession(
+  roomCode: string,
+): Promise<RoomSession | null> {
+  const cookieStore = await cookies();
+  const raw = cookieStore.get(cookieName(roomCode))?.value;
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      typeof parsed === "object" &&
+      parsed !== null &&
+      "playerId" in parsed &&
+      "token" in parsed &&
+      typeof parsed.playerId === "string" &&
+      typeof parsed.token === "string"
+    ) {
+      return { playerId: parsed.playerId, token: parsed.token };
+    }
+  } catch {
+    // Not JSON: treat as not joined.
+  }
+  return null;
+}

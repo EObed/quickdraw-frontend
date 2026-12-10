@@ -76,3 +76,19 @@ export type PlayerSessionData = {
   playerId: string;
   token: string;
 };
+
+// GET /api/rooms/:code: public room details. Never tokens or scores.
+export type RoomDetailsData = {
+  roomCode: string;
+  status: RoomStatus;
+  /** null = Mixed Bag. */
+  categoryId: string | null;
+  categoryName: string | null;
+  questionCount: number;
+  questionDurationSec: number;
+  revealDurationSec: number;
+  /** Counts answering players only (a spectating host doesn't count). */
+  maxPlayers: number;
+  hostPlayerId: string;
+  players: LobbyPlayer[];
+};
