@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Copy, Share2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { secondaryAction } from "@/components/game-styles";
 import { cn } from "@/lib/utils";
@@ -12,8 +12,22 @@ const FEEDBACK_MS = 2_000;
  * Shows the room code big, with a "Copy code" button and a "Share link"
  * button. On phones and tablets, Share opens the device's share menu; on
  * computers it copies the invite message and the join link (/join?code=...).
+ *
+ * size="screen" is for a spectating host's big screen (a laptop on a TV):
+ * a huge code plus the join address, readable from across the room.
  */
-export function RoomCodeShare({ code }: { code: string }) {
+export function RoomCodeShare({
+  code,
+  size = "normal",
+}: {
+  code: string;
+  size?: "normal" | "screen";
+}) {
+  const host = useSyncExternalStore(
+    noSubscribe,
+    () => window.location.host,
+    () => "",
+  );
   const [message, setMessage] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -62,12 +76,23 @@ export function RoomCodeShare({ code }: { code: string }) {
         </p>
         <p
           // Smaller on very narrow screens (a small phone zoomed in).
-          className="-mr-[0.3em] font-mono text-5xl font-bold tracking-[0.3em] max-[20rem]:text-2xl sm:text-6xl"
+          className={cn(
+            "-mr-[0.3em] font-mono font-bold tracking-[0.3em] max-[20rem]:text-2xl",
+            size === "screen"
+              ? "text-6xl sm:text-8xl lg:text-9xl"
+              : "text-5xl sm:text-6xl",
+          )}
           aria-label={`Room code ${code.split("").join(" ")}`}
         >
           {code}
         </p>
       </div>
+
+      {size === "screen" && host && (
+        <p className="text-center text-xl wrap-anywhere text-muted-foreground sm:text-3xl">
+          Join at <span className="font-mono text-foreground">{host}/join</span>
+        </p>
+      )}
 
       <div className="flex w-full flex-col gap-3 sm:flex-row">
         <button
@@ -99,6 +124,11 @@ export function RoomCodeShare({ code }: { code: string }) {
       </p>
     </div>
   );
+}
+
+// The page's address never changes while it's open.
+function noSubscribe() {
+  return () => {};
 }
 
 /**

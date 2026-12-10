@@ -1,19 +1,13 @@
-import { Crown } from "lucide-react";
+import { Crown, Tv } from "lucide-react";
 
+import type { LobbyPlayer } from "@/lib/contract";
 import { cn } from "@/lib/utils";
-
-// TEMPORARY: the lobby's view of a player. Replace with the type from
-// src/shared after the sync (step 6.0).
-export type LobbyPlayer = {
-  id: string;
-  displayName: string;
-  isHost: boolean;
-  connected: boolean;
-};
 
 /**
  * Everyone in the room (G2), one row each: online/offline (dot and word,
- * never colour alone), a Host tag, and "(You)" on the player's own row.
+ * never colour alone), a Host tag ("Host · spectating" for a host showing
+ * the game on a big screen), and "(You)" on the player's own row. The count
+ * is answering players only: a spectating host doesn't take a seat.
  */
 export function PlayerList({
   players,
@@ -39,13 +33,16 @@ export function PlayerList({
           aria-live="polite"
           className="font-mono text-xs text-muted-foreground tabular-nums"
         >
-          {players.length} of {maxPlayers} players
+          {players.filter((p) => p.role === "player").length} of {maxPlayers}{" "}
+          players
         </p>
       </div>
 
       <ul className="flex flex-col gap-2">
         {players.map((player) => {
           const you = player.id === youId;
+          const online = player.connectionStatus === "connected";
+          const spectating = player.role === "spectator";
           return (
             <li
               key={player.id}
@@ -60,9 +57,7 @@ export function PlayerList({
                   aria-hidden
                   className={cn(
                     "size-2.5 shrink-0 rounded-full",
-                    player.connected
-                      ? "bg-success"
-                      : "border-2 border-muted-foreground",
+                    online ? "bg-success" : "border-2 border-muted-foreground",
                   )}
                 />
 
@@ -70,7 +65,7 @@ export function PlayerList({
                 <span
                   className={cn(
                     "min-w-0 flex-1 font-semibold wrap-anywhere",
-                    !player.connected && "text-muted-foreground",
+                    !online && "text-muted-foreground",
                   )}
                 >
                   {player.displayName}
@@ -84,19 +79,25 @@ export function PlayerList({
               </span>
 
               {player.isHost && (
-                <span className="flex shrink-0 items-center gap-1 rounded-sm border border-primary px-1.5 py-0.5 font-mono text-xs tracking-wider text-primary uppercase">
-                  <Crown aria-hidden className="size-3.5" />
-                  Host
+                // max-w-full + wrap-anywhere: on very narrow screens the tag wraps
+                // instead of sticking out of the row.
+                <span className="flex max-w-full shrink-0 items-center gap-1 rounded-sm border border-primary px-1.5 py-0.5 font-mono text-xs tracking-wider wrap-anywhere text-primary uppercase">
+                  {spectating ? (
+                    <Tv aria-hidden className="size-3.5" />
+                  ) : (
+                    <Crown aria-hidden className="size-3.5" />
+                  )}
+                  {spectating ? "Host · spectating" : "Host"}
                 </span>
               )}
 
               <span
                 className={cn(
                   "shrink-0 font-mono text-xs tracking-wider uppercase",
-                  player.connected ? "text-success" : "text-muted-foreground",
+                  online ? "text-success" : "text-muted-foreground",
                 )}
               >
-                {player.connected ? "Online" : "Offline"}
+                {online ? "Online" : "Offline"}
               </span>
             </li>
           );

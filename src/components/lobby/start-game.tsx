@@ -20,7 +20,7 @@ export function StartGame({
 }: {
   isHost: boolean;
   hostName: string;
-  /** Players who can play right now. */
+  /** Answering players online right now (never a spectating host). */
   playerCount: number;
   minPlayers?: number;
   /** True while waiting for the server to answer game:start. */
@@ -47,7 +47,7 @@ export function StartGame({
   const missing = Math.max(0, minPlayers - playerCount);
   const reason =
     missing > 0
-      ? `Need at least ${minPlayers} players to start. Waiting for ${missing} more.`
+      ? `You need at least ${minPlayers} players to start. Waiting for ${missing} more.`
       : null;
   const canStart = !reason && !starting;
 
