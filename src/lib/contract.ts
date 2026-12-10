@@ -14,9 +14,26 @@ export const MAX_PLAYERS = { min: 2, max: 12, default: 12 } as const;
 export type RoomStatus = "waiting" | "inProgress" | "finished" | "closed";
 export type ConnectionStatus = "connected" | "disconnected";
 
+// A host either plays or spectates (shows the game on a big screen without
+// answering). Everyone else is a player. A spectating host never takes a
+// player seat, never answers and is never in the standings.
+export const PLAYER_ROLES = ["player", "spectator"] as const;
+export type PlayerRole = (typeof PLAYER_ROLES)[number];
+
+// A player as GET /api/rooms/:code lists them.
+export type LobbyPlayer = {
+  id: string;
+  displayName: string;
+  isHost: boolean;
+  role: PlayerRole;
+  connectionStatus: ConnectionStatus;
+};
+
 // Backend error codes (camelCase since 9 Dec 2026).
 export type ErrorCode =
   | "badRequest"
+  | "notEnoughPlayers"
+  | "notPlaying"
   | "validationError"
   | "unauthorized"
   | "notHost"
@@ -50,9 +67,10 @@ export type CategoriesData = {
 };
 
 // Reply to both POST /api/rooms (create) and POST /api/rooms/:code/join.
-// The create body is flat and strict: { displayName, categoryId,
-// questionCount, questionDurationSec, revealDurationSec, maxPlayers };
-// any unknown field is rejected with validationError.
+// The create body is flat and strict: { displayName, hostRole, categoryId,
+// questionCount, questionDurationSec, revealDurationSec, maxPlayers }
+// (hostRole defaults to "player"; maxPlayers counts answering players only);
+// any unknown field or value is rejected with validationError.
 export type PlayerSessionData = {
   roomCode: string;
   playerId: string;

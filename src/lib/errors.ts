@@ -12,6 +12,10 @@ const MESSAGES: Partial<Record<ErrorCode, string>> = {
   notEnoughQuestions:
     "There aren't enough questions for that. Pick fewer questions or another category.",
   rateLimited: "Too many attempts. Wait a minute and try again.",
+  // The host pressed Start with fewer than 2 answering players.
+  notEnoughPlayers: "You need at least 2 players to start.",
+  // A spectator tried to answer (the screens never allow it).
+  notPlaying: "Spectators can't answer.",
 };
 
 export function friendlyError(code: ErrorCode): string {
