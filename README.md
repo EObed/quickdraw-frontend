@@ -44,7 +44,27 @@ CI runs lint and typecheck on every push and pull request.
 | `/`            | Home: create or join, server wake-up check, how to play |
 | `/create`      | Create a room: name, category, question count, timers   |
 | `/join?code=`  | Join a room: code (pre-filled from the link) and name   |
-| `/room/[code]` | The game. For now: room code and share buttons (WIP)    |
+| `/room/[code]` | The game. For now: the real lobby, re-checked every 5 s |
+
+### Dev-only pages (TODO: remove before release)
+
+`src/app/dev/` holds throwaway pages for trying screens with sample data
+before the live game exists. They only work under `pnpm dev`; production
+builds show "not found".
+
+| Route           | What it tries                                         |
+| --------------- | ----------------------------------------------------- |
+| `/dev/answers`  | Question, answer buttons, countdown, reveal, feedback |
+| `/dev/lobby`    | Lobby with sample players (player or big-screen view) |
+| `/dev/screen`   | Spectating host's big screen during a question        |
+| `/dev/shootout` | Tie intro and shootout from three seats               |
+| `/dev/results`  | Results for each way a game can end                   |
+| `/dev/tab`      | "This game is open in another tab"                    |
+| `/dev/ticket`   | Asks the backend for a socket ticket                  |
+
+**TODO:** once the room page uses these screens with the live game (6.3)
+and the backend's socket-ticket endpoint is confirmed, delete the whole
+`src/app/dev` folder.
 
 ## Layout
 

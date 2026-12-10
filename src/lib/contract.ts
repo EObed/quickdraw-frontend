@@ -92,3 +92,14 @@ export type RoomDetailsData = {
   hostPlayerId: string;
   players: LobbyPlayer[];
 };
+
+// POST /api/rooms/:code/socket-ticket (needs backend change, see
+// "QuickDraw Backend - Socket Ticket.pdf"): a single-use ticket, valid for
+// 60 seconds, that the browser sends in the Socket.IO handshake as
+// auth: { ticket } instead of the token (G13).
+export type SocketTicketData = {
+  ticket: string;
+  /** Same time format as serverNow / endsAt. */
+  expiresAt: number | string;
+};
+export type SocketAuth = { ticket: string };
