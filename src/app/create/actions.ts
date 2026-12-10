@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import {
+  PLAYER_ROLES,
   QUESTION_COUNTS,
   QUESTION_DURATION_SEC,
   REVEAL_DURATION_SEC,
@@ -24,6 +25,7 @@ const MIXED_BAG = "mixed";
 
 const createRoomSchema = z.object({
   displayName: displayNameSchema,
+  hostRole: z.enum(PLAYER_ROLES),
   category: z.string().min(1),
   questionCount: z.coerce
     .number()

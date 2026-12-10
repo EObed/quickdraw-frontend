@@ -5,7 +5,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 
 import { createRoom, type CreateRoomState } from "@/app/create/actions";
 import { disabledAction, primaryAction } from "@/components/game-styles";
-import type { CategoriesData, QuestionCount } from "@/lib/contract";
+import type { CategoriesData, PlayerRole, QuestionCount } from "@/lib/contract";
 import {
   QUESTION_COUNTS,
   QUESTION_DURATION_SEC,
@@ -19,6 +19,23 @@ const MIXED_BAG = "mixed";
 const fieldLabel =
   "font-mono text-xs tracking-widest text-muted-foreground uppercase";
 
+// The host either plays along or runs the game on a big screen (a laptop
+// on a TV) without answering.
+const HOST_ROLE_OPTIONS: { role: PlayerRole; name: string; detail: string }[] =
+  [
+    {
+      role: "player",
+      name: "I'll play",
+      detail: "Run the game and answer along with everyone.",
+    },
+    {
+      role: "spectator",
+      name: "I'll host on a big screen",
+      detail:
+        "You'll run the game and show it to everyone, but you won't answer.",
+    },
+  ];
+
 const tile =
   "flex cursor-pointer flex-col gap-1 rounded-md border-2 border-border bg-card px-4 py-3 text-left transition-colors peer-checked:border-primary peer-checked:bg-primary/10 peer-focus-visible:ring-3 peer-focus-visible:ring-foreground peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background hover:border-foreground/40";
 
@@ -29,6 +46,7 @@ export function CreateRoomForm({ data }: { data: CategoriesData }) {
   >(createRoom, {});
 
   const [displayName, setDisplayName] = useState("");
+  const [hostRole, setHostRole] = useState<PlayerRole>("player");
   const [category, setCategory] = useState(MIXED_BAG);
   const [questionCount, setQuestionCount] = useState<QuestionCount>(10);
   const [questionDuration, setQuestionDuration] = useState<number>(
@@ -101,7 +119,10 @@ export function CreateRoomForm({ data }: { data: CategoriesData }) {
           aria-invalid={state.nameError ? true : undefined}
           aria-describedby={state.nameError ? "displayName-error" : undefined}
           className="h-12 rounded-md border-2 border-border bg-card px-4 text-lg outline-none focus-visible:border-primary aria-invalid:border-destructive"
-          placeholder="e.g. Ama"
+          // A spectating host's name is what the lobby shows for the screen.
+          placeholder={
+            hostRole === "spectator" ? "e.g. Big Screen" : "e.g. Ama"
+          }
         />
         {state.nameError && (
           <p
@@ -112,6 +133,46 @@ export function CreateRoomForm({ data }: { data: CategoriesData }) {
           </p>
         )}
       </div>
+
+      {/* Play or spectate */}
+      <fieldset className="flex flex-col gap-2">
+        <legend className={cn(fieldLabel, "mb-2")}>
+          How will you take part?
+        </legend>
+        {/* One per row on very narrow screens (a small phone zoomed in). */}
+        <div className="grid auto-rows-fr grid-cols-2 gap-2 max-[20rem]:grid-cols-1">
+          {HOST_ROLE_OPTIONS.map((option) => (
+            <div key={option.role}>
+              <input
+                type="radio"
+                id={`hostRole-${option.role}`}
+                name="hostRole"
+                value={option.role}
+                checked={hostRole === option.role}
+                onChange={() => setHostRole(option.role)}
+                className="peer sr-only"
+              />
+              <label
+                htmlFor={`hostRole-${option.role}`}
+                className={cn(tile, "h-full")}
+              >
+                <span className="flex items-start justify-between gap-2 font-semibold">
+                  {option.name}
+                  {hostRole === option.role && (
+                    <Check
+                      aria-hidden
+                      className="size-5 shrink-0 text-primary"
+                    />
+                  )}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {option.detail}
+                </span>
+              </label>
+            </div>
+          ))}
+        </div>
+      </fieldset>
 
       {/* Category */}
       <fieldset className="flex flex-col gap-2">
