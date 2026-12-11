@@ -1,6 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { joinRoom, type JoinRoomState } from "@/app/join/actions";
 import { disabledAction, primaryAction } from "@/components/game-styles";
@@ -35,7 +41,18 @@ export function JoinRoomForm({ initialCode }: { initialCode: string }) {
   }, [state]);
 
   return (
-    <form action={formAction} className="flex flex-col gap-8" noValidate>
+    <form
+      // Submitted by hand instead of action={formAction}: React clears a
+      // form after its action runs, which would wipe what the player typed
+      // whenever the server sends back a mistake to fix.
+      onSubmit={(e) => {
+        e.preventDefault();
+        const formData = new FormData(e.currentTarget);
+        startTransition(() => formAction(formData));
+      }}
+      className="flex flex-col gap-8"
+      noValidate
+    >
       {/* Room code */}
       <div className="flex flex-col gap-2">
         <label htmlFor="roomCode" className={fieldLabel}>

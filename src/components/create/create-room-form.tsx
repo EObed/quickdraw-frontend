@@ -1,7 +1,13 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useActionState, useEffect, useRef, useState } from "react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { createRoom, type CreateRoomState } from "@/app/create/actions";
 import { disabledAction, primaryAction } from "@/components/game-styles";
@@ -101,7 +107,18 @@ export function CreateRoomForm({ data }: { data: CategoriesData }) {
         : `${categoryName} doesn't have enough questions for more than ${allowedCounts[allowedCounts.length - 1]}.`;
 
   return (
-    <form action={formAction} className="flex flex-col gap-8" noValidate>
+    <form
+      // Submitted by hand instead of action={formAction}: React clears a
+      // form after its action runs, which would wipe the host's choices
+      // whenever the server sends back a mistake to fix.
+      onSubmit={(e) => {
+        e.preventDefault();
+        const formData = new FormData(e.currentTarget);
+        startTransition(() => formAction(formData));
+      }}
+      className="flex flex-col gap-8"
+      noValidate
+    >
       {/* Display name */}
       <div className="flex flex-col gap-2">
         <label htmlFor="displayName" className={fieldLabel}>
