@@ -11,7 +11,7 @@ The backend (Express + Socket.IO) lives in its own repo, `../quickdraw-backend`.
 ```bash
 pnpm install
 cp .env.example .env.local
-pnpm dev   # http://localhost:3000
+pnpm dev   # http://localhost:3000 (or the next free port)
 ```
 
 Run the backend at the same time. Without it, the home page stays on
@@ -34,6 +34,7 @@ Run the backend at the same time. Without it, the home page stays on
 | `pnpm lint`      | ESLint                        |
 | `pnpm typecheck` | Generate route types, run tsc |
 | `pnpm format`    | Format with Prettier          |
+| `pnpm test`      | Unit tests (Vitest)           |
 
 CI runs lint and typecheck on every push and pull request.
 
@@ -44,27 +45,7 @@ CI runs lint and typecheck on every push and pull request.
 | `/`            | Home: create or join, server wake-up check, how to play |
 | `/create`      | Create a room: name, category, question count, timers   |
 | `/join?code=`  | Join a room: code (pre-filled from the link) and name   |
-| `/room/[code]` | The game. For now: the real lobby, re-checked every 5 s |
-
-### Dev-only pages (TODO: remove before release)
-
-`src/app/dev/` holds throwaway pages for trying screens with sample data
-before the live game exists. They only work under `pnpm dev`; production
-builds show "not found".
-
-| Route           | What it tries                                         |
-| --------------- | ----------------------------------------------------- |
-| `/dev/answers`  | Question, answer buttons, countdown, reveal, feedback |
-| `/dev/lobby`    | Lobby with sample players (player or big-screen view) |
-| `/dev/screen`   | Spectating host's big screen during a question        |
-| `/dev/shootout` | Tie intro and shootout from three seats               |
-| `/dev/results`  | Results for each way a game can end                   |
-| `/dev/tab`      | "This game is open in another tab"                    |
-| `/dev/ticket`   | Asks the backend for a socket ticket                  |
-
-**TODO:** once the room page uses these screens with the live game (6.3)
-and the backend's socket-ticket endpoint is confirmed, delete the whole
-`src/app/dev` folder.
+| `/room/[code]` | The live game: lobby, questions, shootout and results   |
 
 ## Layout
 
@@ -72,10 +53,12 @@ and the backend's socket-ticket endpoint is confirmed, delete the whole
 src/app/                 routes and their server actions
 src/components/          UI, grouped by page (home/, create/, join/, room/)
 src/components/ui/       shadcn/ui components
+src/shared/              the backend's shared contract (types, schemas), copied
 src/lib/config.ts        browser-safe settings (socket URL)
 src/lib/server/          server-only code: API helper, env, session cookie
+src/lib/socket/          the room's Socket.IO connection (tickets, reconnects)
+src/lib/room-store/      the room store, fed only by server messages, + tests
 src/lib/clock.ts         server-time countdowns (clock offset, G20)
-src/lib/contract.ts      TEMPORARY backend types, until src/shared is synced
 next.config.ts           Content-Security-Policy header
 ```
 
@@ -84,12 +67,18 @@ next.config.ts           Content-Security-Policy header
 Changes from the Project Guide's defaults (§23), written down so code and docs
 agree:
 
-- **Separate repos, not a monorepo (G21).** Shared types will be copied from
-  the backend's `src/shared/` with a sync script (checklist step 6.0). Until
-  then, `src/lib/contract.ts` holds a hand-copied subset.
+- **Separate repos, not a monorepo (G21).** `src/shared/` is a copy of the
+  backend's `src/shared/` (each file says which commit). Don't edit it by
+  hand: ask for an updated copy when the backend's contract changes.
 - **All API calls run on the Next.js server.** Pages and server actions call
   the backend with the server-only `API_URL`; the browser only talks to the
   socket.
+- **Socket tickets, not tokens, in the browser.** Each connect asks a server
+  action for a fresh single-use ticket and connects with
+  `io(NEXT_PUBLIC_SOCKET_URL, { auth: { ticket } })`, so the session token
+  never reaches browser code.
+- **Error codes are camelCase** (`roomNotFound`, `rateLimited`), as the
+  backend sends them; `src/lib/errors.ts` gives each a friendly message.
 - **Session token in an httpOnly cookie, not `localStorage` (G13).** A server
   action stores it as `qd_session_<CODE>`, so browser scripts can never read
   it. The cookie belongs to the frontend's own site, so the third-party cookie

@@ -4,10 +4,9 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 /**
- * TEMPORARY until the live game (backend Phase 5): asks the server for the
- * page's data again every `intervalMs`, so new players appear in the lobby
- * without a reload. Pauses while the tab is hidden, and refreshes at once
- * when it comes back. Remove when sockets push lobby updates.
+ * Asks the server for the page's data again every `intervalMs`. The room
+ * page uses it to keep trying while the game server can't be reached.
+ * Pauses while the tab is hidden, and refreshes at once when it comes back.
  */
 export function AutoRefresh({ intervalMs }: { intervalMs: number }) {
   const router = useRouter();
