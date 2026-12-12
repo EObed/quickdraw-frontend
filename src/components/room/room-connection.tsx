@@ -6,13 +6,10 @@ import { useState, type ReactNode } from "react";
 import { primaryAction, secondaryAction } from "@/components/game-styles";
 import { ReconnectingBanner } from "@/components/room/reconnecting-banner";
 import { SessionReplaced } from "@/components/room/session-replaced";
-import { useRoomSocket } from "@/lib/socket/use-room-socket";
-
-// TEMPORARY until the room store (T4) uses the room state.
-function ignoreRoomState() {}
+import { useRoomStore } from "@/lib/room-store/use-room-store";
 
 /**
- * Holds the room page's live connection (T3) and swaps the page for the
+ * Holds the room page's live connection and store (T3, T4) and swaps the page for the
  * right screen when the connection can't carry on by itself: another tab
  * took over, the server dropped it, the player is gone, or the room closed.
  * While Socket.IO reconnects, a banner sits on top of the page.
@@ -24,7 +21,9 @@ export function RoomConnection({
   roomCode: string;
   children: ReactNode;
 }) {
-  const { status, reconnect } = useRoomSocket(roomCode, ignoreRoomState);
+  // The store fills from the server from here on; the screens start
+  // reading it in T5.
+  const { status, reconnect } = useRoomStore(roomCode);
   // Keeps the "another tab" screen up while Take over connects.
   const [takingOver, setTakingOver] = useState(false);
 
