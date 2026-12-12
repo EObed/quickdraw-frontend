@@ -4,27 +4,28 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { primaryAction, secondaryAction } from "@/components/game-styles";
-import { LobbyView } from "@/components/lobby/lobby-view";
+import { ResultsScreen } from "@/components/results/results-screen";
 import { AutoRefresh } from "@/components/room/auto-refresh";
-import { RoomConnection } from "@/components/room/room-connection";
+import { LiveRoom } from "@/components/room/live-room";
 import { friendlyError } from "@/lib/errors";
 import { roomCodeSchema } from "@/lib/room-code";
 import { apiRequest } from "@/lib/server/api";
 import { readRoomSession } from "@/lib/server/session";
+import type { RoomResultsData } from "@/shared/api";
 import type { RoomLobbyData } from "@/shared/rooms";
 
 export const metadata: Metadata = {
   title: "Room · QuickDraw",
 };
 
-// TEMPORARY until the live game (backend Phase 5): how often the lobby asks
-// the server again, so new players show up.
-const LOBBY_REFRESH_MS = 5_000;
+// How often to try loading the room again while the server can't be reached.
+const RETRY_MS = 5_000;
 
 /**
- * The room page. For now it shows the real lobby from GET /api/rooms/:code
- * and refreshes it every few seconds. The Question, Shootout and Results
- * views take over here in checklist step 6.3, when the live game exists.
+ * The room page. The server checks the room and this player's cookie, then
+ * the live room (socket and store) takes over and shows the screen for the
+ * room's stage. A finished game's results come straight from
+ * GET /api/rooms/:code/results instead, so nobody connects just to see them.
  */
 export default function RoomPage({ params }: PageProps<"/room/[code]">) {
   return (
@@ -88,7 +89,7 @@ async function Room({
           title="Can't load the room right now"
           body={`${friendlyError(result.code)} We'll keep trying.`}
         />
-        <AutoRefresh intervalMs={LOBBY_REFRESH_MS} />
+        <AutoRefresh intervalMs={RETRY_MS} />
       </>
     );
   }
@@ -100,33 +101,43 @@ async function Room({
     redirect(`/join?code=${code}`);
   }
 
-  if (room.status === "inProgress") {
+  if (room.status === "closed") {
     return (
-      <RoomConnection roomCode={code}>
-        <RoomMessage
-          title="This game is in progress"
-          body="Playing along live arrives with the live game."
-        />
-        {/* Keeps checking, so the page moves on when the game ends. */}
-        <AutoRefresh intervalMs={LOBBY_REFRESH_MS} />
-      </RoomConnection>
-    );
-  }
-  if (room.status === "finished" || room.status === "closed") {
-    return (
-      <RoomMessage title="This game has finished" body="Thanks for playing!" />
+      <RoomMessage
+        title="This room has closed"
+        body="Start a new game from the home page."
+      />
     );
   }
 
-  return (
-    // The live connection (T3). Until the room store (T4/T5) takes over,
-    // the lobby itself still comes from REST, refreshed every few seconds.
-    <RoomConnection roomCode={code}>
-      <LobbyView room={room} youId={session.playerId} />
-      {/* Picks up the game starting too: the page then shows "in progress". */}
-      <AutoRefresh intervalMs={LOBBY_REFRESH_MS} />
-    </RoomConnection>
-  );
+  if (room.status === "finished") {
+    const results = await apiRequest<RoomResultsData>(
+      `/api/rooms/${code}/results`,
+      { token: session.token },
+    );
+    if (!results.ok) {
+      return (
+        <RoomMessage
+          title="This game has finished"
+          body="Thanks for playing!"
+        />
+      );
+    }
+    const me = room.players.find((p) => p.id === session.playerId);
+    const bigScreen = me?.role === "spectator";
+    return (
+      <div className={bigScreen ? "w-full max-w-6xl" : "w-full max-w-md"}>
+        <ResultsScreen
+          results={results.data}
+          youId={bigScreen ? null : session.playerId}
+          size={bigScreen ? "screen" : "normal"}
+        />
+      </div>
+    );
+  }
+
+  // Waiting or in progress: the live room picks the screen from here.
+  return <LiveRoom roomCode={code} categoryName={room.categoryName} />;
 }
 
 function RoomMessage({

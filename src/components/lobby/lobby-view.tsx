@@ -5,42 +5,50 @@ import { SettingsSummary } from "@/components/lobby/settings-summary";
 import { StartGame } from "@/components/lobby/start-game";
 import { RoomCodeShare } from "@/components/room/room-code-share";
 import { FullscreenButton } from "@/components/spectator/fullscreen-button";
-import { useKeepAwake } from "@/lib/use-keep-awake";
 import { cn } from "@/lib/utils";
-import type { RoomLobbyData } from "@/shared/rooms";
+import type { RoomStateData } from "@/shared/events";
+import type { LobbyPlayer } from "@/shared/rooms";
 
 /**
- * The real lobby from GET /api/rooms/:code: room code and share, players,
+ * The live lobby, drawn from the room store: room code and share, players,
  * settings and Start. A spectating host gets the wide big-screen layout
  * with the QR code and Fullscreen.
  *
- * Start stays off until the live game exists (backend Phase 5), with a note.
+ * Start stays off until it's wired to the socket (T6), with a note.
  */
 export function LobbyView({
   room,
-  youId,
+  categoryName,
 }: {
-  room: RoomLobbyData;
-  youId: string;
+  room: RoomStateData;
+  /** From the server page (the room state only has the category's id). */
+  categoryName: string | null;
 }) {
-  // Every screen in the room stays on (players and a spectating host).
-  useKeepAwake();
-
-  const you = room.players.find((p) => p.id === youId);
-  const host = room.players.find((p) => p.id === room.hostPlayerId);
+  const youId = room.me.playerId;
+  // Players who left are gone from the lobby (they can't come back).
+  const lobbyPlayers: LobbyPlayer[] = room.players
+    .filter((p) => p.status === "active")
+    .map((p) => ({
+      id: p.id,
+      displayName: p.displayName,
+      isHost: p.isHost,
+      role: p.role,
+      connectionStatus: p.connection,
+    }));
+  const host = lobbyPlayers.find((p) => p.id === room.hostPlayerId);
   const isHost = youId === room.hostPlayerId;
-  const bigScreen = isHost && you?.role === "spectator";
+  const bigScreen = isHost && room.me.role === "spectator";
   // Start needs answering players who are online; never a spectating host.
-  const readyPlayers = room.players.filter(
+  const readyPlayers = lobbyPlayers.filter(
     (p) => p.role === "player" && p.connectionStatus === "connected",
   ).length;
 
   const settings = (
     <SettingsSummary
-      categoryName={room.categoryName}
-      questionCount={room.questionCount}
-      questionDurationSec={room.questionDurationSec}
-      revealDurationSec={room.revealDurationSec}
+      categoryName={categoryName}
+      questionCount={room.settings.questionCount}
+      questionDurationSec={room.settings.questionDurationSec}
+      revealDurationSec={room.settings.revealDurationSec}
     />
   );
   const start = (
@@ -48,15 +56,15 @@ export function LobbyView({
       isHost={isHost}
       hostName={host?.displayName ?? "the host"}
       playerCount={readyPlayers}
-      // TEMPORARY until backend Phase 5: no onStart, so it stays off.
-      unavailable="Starting games arrives with the live game."
+      // TEMPORARY until T6 wires Start to the socket.
+      unavailable="Starting games is almost ready."
     />
   );
   const players = (
     <PlayerList
-      players={room.players}
+      players={lobbyPlayers}
       youId={youId}
-      maxPlayers={room.maxPlayers}
+      maxPlayers={room.settings.maxPlayers}
     />
   );
 

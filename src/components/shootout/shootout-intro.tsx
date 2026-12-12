@@ -24,7 +24,8 @@ export function ShootoutIntro({
   size = "normal",
 }: {
   contenders: ShootoutContender[];
-  tiedScore: number;
+  /** null after a refresh: only contenders know it until the results. */
+  tiedScore: number | null;
   winsNeeded: number;
   /** The server's firstQuestionAt. */
   firstQuestionAt: number;
@@ -45,7 +46,10 @@ export function ShootoutIntro({
   const youPlay = contenders.some((c) => c.id === youId);
   const names = contenders.map((c) => c.displayName);
   const rule = `First to ${winsNeeded} correct answers wins`;
-  const tied = `${listNames(names)} are tied on ${points(tiedScore)}.`;
+  const tied =
+    tiedScore === null
+      ? `${listNames(names)} are tied.`
+      : `${listNames(names)} are tied on ${points(tiedScore)}.`;
   // Big screen: no "you" line, it isn't a player.
   const yourLine =
     youId === null
@@ -80,14 +84,16 @@ export function ShootoutIntro({
         >
           It&apos;s a tie!
         </p>
-        <p
-          className={cn(
-            "font-mono tracking-wider text-muted-foreground uppercase",
-            screen ? "text-base lg:text-2xl" : "text-sm",
-          )}
-        >
-          Tied on {points(tiedScore)}
-        </p>
+        {tiedScore !== null && (
+          <p
+            className={cn(
+              "font-mono tracking-wider text-muted-foreground uppercase",
+              screen ? "text-base lg:text-2xl" : "text-sm",
+            )}
+          >
+            Tied on {points(tiedScore)}
+          </p>
+        )}
       </div>
 
       {/* The tied players. */}

@@ -1,0 +1,193 @@
+"use client";
+
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
+
+import { primaryAction, secondaryAction } from "@/components/game-styles";
+import { LobbyView } from "@/components/lobby/lobby-view";
+import { ResultsScreen } from "@/components/results/results-screen";
+import { QuestionStage } from "@/components/room/question-stage";
+import { ReconnectingBanner } from "@/components/room/reconnecting-banner";
+import { SessionReplaced } from "@/components/room/session-replaced";
+import { ShootoutIntro } from "@/components/shootout/shootout-intro";
+import type { RoomView } from "@/lib/room-store/room-reducer";
+import { useRoomStore } from "@/lib/room-store/use-room-store";
+import { useKeepAwake } from "@/lib/use-keep-awake";
+
+// The tie-break intro lasts this long on the server (shootout:started's
+// firstQuestionAt), used for the intro's bar.
+const SHOOTOUT_INTRO_MS = 3_000;
+
+/**
+ * The live room (T5): one socket and store for the page, and the screen
+ * for the room's stage (lobby, question, reveal, shootout intro, results).
+ * Spectating hosts get the big-screen versions. When the connection can't
+ * carry on by itself (another tab took over, the server dropped it, the
+ * player is gone, the room closed) the matching screen takes over; while
+ * Socket.IO reconnects, a banner sits on top.
+ */
+export function LiveRoom({
+  roomCode,
+  categoryName,
+}: {
+  roomCode: string;
+  /** From the server page: the room state only has the category's id. */
+  categoryName: string | null;
+}) {
+  // Every screen in the room stays on (players and a spectating host).
+  useKeepAwake();
+  const { view, status, reconnect } = useRoomStore(roomCode);
+  // Keeps the "another tab" screen up while Take over connects.
+  const [takingOver, setTakingOver] = useState(false);
+
+  if (status === "replaced" || (takingOver && status === "connecting")) {
+    return (
+      <SessionReplaced
+        takingOver={status === "connecting"}
+        onTakeOver={() => {
+          setTakingOver(true);
+          reconnect();
+        }}
+      />
+    );
+  }
+  if (status === "dropped") {
+    return (
+      <ConnectionMessage
+        title="Disconnected"
+        body="The game server closed this connection."
+        action={
+          <button
+            type="button"
+            onClick={() => {
+              setTakingOver(false);
+              reconnect();
+            }}
+            className={primaryAction}
+          >
+            Reconnect
+          </button>
+        }
+      />
+    );
+  }
+  if (status === "removed") {
+    return (
+      <ConnectionMessage
+        title="You're no longer in this game"
+        body="You may have left the room, or this link is from an old game."
+        action={
+          <Link href={`/join?code=${roomCode}`} className={primaryAction}>
+            Join again
+          </Link>
+        }
+      />
+    );
+  }
+  if (status === "roomClosed") {
+    return (
+      <ConnectionMessage
+        title="This room has closed"
+        body="Start a new game from the home page."
+      />
+    );
+  }
+
+  return (
+    <>
+      {status === "reconnecting" && <ReconnectingBanner />}
+      {view ? (
+        <Stage view={view} categoryName={categoryName} />
+      ) : (
+        <p
+          role="status"
+          className="text-muted-foreground motion-safe:animate-pulse"
+        >
+          Joining the room...
+        </p>
+      )}
+    </>
+  );
+}
+
+function Stage({
+  view,
+  categoryName,
+}: {
+  view: RoomView;
+  categoryName: string | null;
+}) {
+  const { room } = view;
+  const bigScreen = room.me.role === "spectator";
+
+  switch (room.stage) {
+    case "lobby":
+      return <LobbyView room={room} categoryName={categoryName} />;
+    case "question":
+    case "reveal":
+      return <QuestionStage view={view} />;
+    case "shootoutIntro": {
+      const shootout = room.shootout;
+      // A contender's own score is the tied score; after a refresh,
+      // nobody else is told it until the results.
+      const tiedScore =
+        view.tiedScore ??
+        (room.me.shootoutStatus === "contender" ? room.me.score : null);
+      if (!shootout || room.nextQuestionAt === null) return null;
+      return (
+        <div className={bigScreen ? "w-full max-w-6xl" : "w-full max-w-md"}>
+          <ShootoutIntro
+            contenders={room.players.filter((p) =>
+              shootout.contenderIds.includes(p.id),
+            )}
+            tiedScore={tiedScore}
+            winsNeeded={shootout.winsNeeded}
+            firstQuestionAt={room.nextQuestionAt}
+            offset={view.clockOffset}
+            introMs={SHOOTOUT_INTRO_MS}
+            youId={bigScreen ? null : room.me.playerId}
+            size={bigScreen ? "screen" : "normal"}
+          />
+        </div>
+      );
+    }
+    case "results":
+      if (!room.results) return null;
+      return (
+        <div className={bigScreen ? "w-full max-w-6xl" : "w-full max-w-md"}>
+          <ResultsScreen
+            results={room.results}
+            youId={bigScreen ? null : room.me.playerId}
+            size={bigScreen ? "screen" : "normal"}
+          />
+        </div>
+      );
+  }
+}
+
+function ConnectionMessage({
+  title,
+  body,
+  action,
+}: {
+  title: string;
+  body: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex w-full max-w-md flex-col items-center gap-6 text-center">
+      <div className="flex flex-col gap-2">
+        <h1 className="font-heading text-2xl leading-tight text-balance">
+          {title}
+        </h1>
+        <p className="text-muted-foreground">{body}</p>
+      </div>
+      <div className="flex w-full flex-col gap-3">
+        {action}
+        <Link href="/" className={action ? secondaryAction : primaryAction}>
+          Home
+        </Link>
+      </div>
+    </div>
+  );
+}
