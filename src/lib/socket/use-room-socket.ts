@@ -76,6 +76,8 @@ export function useRoomSocket(
     let retriedUnauthorized = false;
     let replaced = false;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    // Set on cleanup, so a late reply can't change a page that's gone.
+    let disposed = false;
 
     const s: RoomSocket = io(SOCKET_URL, {
       // Straight to WebSocket, no long-polling first.
@@ -166,9 +168,18 @@ export function useRoomSocket(
       if (reason === "io client disconnect") return;
       // The server closed it on purpose: Socket.IO won't reconnect.
       if (reason === "io server disconnect") {
-        setStatus(
-          leavingRef.current ? "left" : replaced ? "replaced" : "dropped",
-        );
+        if (leavingRef.current) return setStatus("left");
+        if (replaced) return setStatus("replaced");
+        setStatus("dropped");
+        // The room may have closed (an idle lobby, T12): ask for a ticket
+        // to find out, instead of waiting for the player to press Reconnect.
+        getSocketTicket(roomCode)
+          .then((t) => {
+            if (disposed || t.ok) return;
+            if (t.code === "roomNotFound") setStatus("roomClosed");
+            else if (t.code === "unauthorized") setStatus("removed");
+          })
+          .catch(() => {});
         return;
       }
       // Anything else (network, server restart) reconnects by itself.
@@ -182,6 +193,7 @@ export function useRoomSocket(
     const connectTimer = setTimeout(() => s.connect(), 0);
 
     return () => {
+      disposed = true;
       clearTimeout(connectTimer);
       clearTimeout(retryTimer);
       s.removeAllListeners();
