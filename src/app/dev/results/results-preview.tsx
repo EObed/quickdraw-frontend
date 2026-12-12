@@ -8,7 +8,7 @@ import {
 } from "@/components/results/results-screen";
 import { useKeepAwake } from "@/lib/use-keep-awake";
 import { cn } from "@/lib/utils";
-import type { DecidedBy } from "@/shared/events";
+import type { DecidedBy, RoomEndReason } from "@/shared/events";
 
 // Sample endings, shaped exactly like game:finished (highest score first,
 // then join order).
@@ -65,6 +65,13 @@ const SCENARIOS: Record<DecidedBy, GameResults> = {
   },
 };
 
+const END_REASONS: RoomEndReason[] = [
+  "completed",
+  "hostEnded",
+  "abandoned",
+  "serverRestart",
+];
+
 const VIEWERS = {
   ama: { label: "Ama (player)", youId: "p2" },
   kwame: { label: "Kwame (player)", youId: "p5" },
@@ -80,6 +87,9 @@ export function ResultsPreview() {
   useKeepAwake();
   const [decidedBy, setDecidedBy] = useState<DecidedBy>("score");
   const [viewer, setViewer] = useState<keyof typeof VIEWERS>("ama");
+  const [endReason, setEndReason] = useState<RoomEndReason>("completed");
+  // Every answering player left: nobody can win.
+  const [everyoneLeft, setEveryoneLeft] = useState(false);
   const scenario = SCENARIOS[decidedBy];
   const screen = viewer === "screen";
 
@@ -96,8 +106,18 @@ export function ResultsPreview() {
 
       <ResultsScreen
         // A new key replays the entrance and the announcement.
-        key={`${decidedBy}-${viewer}`}
-        results={scenario}
+        key={`${decidedBy}-${viewer}-${endReason}-${everyoneLeft}`}
+        results={{
+          ...scenario,
+          endReason,
+          ...(everyoneLeft && {
+            winnerIds: [],
+            standings: scenario.standings.map((s) => ({
+              ...s,
+              status: "left" as const,
+            })),
+          }),
+        }}
         youId={VIEWERS[viewer].youId}
         size={screen ? "screen" : "normal"}
       />
@@ -129,6 +149,27 @@ export function ResultsPreview() {
               Dev: view as {VIEWERS[v].label}
             </button>
           ))}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {END_REASONS.map((r) => (
+            <button
+              key={r}
+              type="button"
+              aria-pressed={endReason === r}
+              className={devButton}
+              onClick={() => setEndReason(r)}
+            >
+              Dev: ended {r}
+            </button>
+          ))}
+          <button
+            type="button"
+            aria-pressed={everyoneLeft}
+            className={devButton}
+            onClick={() => setEveryoneLeft((v) => !v)}
+          >
+            Dev: everyone left
+          </button>
         </div>
       </div>
     </div>

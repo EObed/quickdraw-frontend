@@ -29,7 +29,7 @@ export function ResultsScreen({
 }) {
   const screen = size === "screen";
   // Highest score first, then join order, as the server sends them.
-  const { standings, winnerIds, decidedBy, shootout } = results;
+  const { standings, winnerIds, decidedBy, shootout, endReason } = results;
   // Contenders all started the shootout on the same main-game score.
   const tiedScore = shootout
     ? standings.find((s) => shootout.contenderIds.includes(s.playerId))?.score
@@ -38,15 +38,20 @@ export function ResultsScreen({
   const names = listNames(winners.map((w) => w.displayName));
   const youWon = youId !== null && winnerIds.includes(youId);
 
-  const headline =
-    decidedBy === "shared"
+  // Nobody can win if every answering player left.
+  const noWinner = winners.length === 0;
+
+  const headline = noWinner
+    ? "No winner this time"
+    : decidedBy === "shared"
       ? `${names} share the win!`
       : decidedBy === "shootout"
         ? `${names} wins the shootout!`
         : `${names} wins!`;
 
-  const how =
-    decidedBy === "score"
+  const how = noWinner
+    ? null
+    : decidedBy === "score"
       ? `Top score: ${points(winners[0]?.score ?? 0)}`
       : decidedBy === "shootout"
         ? `Tied${tiedScore === undefined ? "" : ` on ${points(tiedScore)}`}, then first to 2 correct answers`
@@ -65,6 +70,9 @@ export function ResultsScreen({
     ).length;
     return ahead + 1;
   });
+
+  // Why the game ended, when it didn't simply run its course.
+  const endNote = END_NOTES[endReason];
 
   const you = standings.findIndex((s) => s.playerId === youId);
   const yourLine =
@@ -87,7 +95,7 @@ export function ResultsScreen({
       {/* Read out once when the results arrive. The lines under the heading
           are hidden from screen readers so they aren't read twice. */}
       <StatusAnnouncer
-        message={[headline, how, yourLine]
+        message={[headline, how, endNote, yourLine]
           .filter(Boolean)
           .map((line) => (/[.!?]$/.test(line!) ? line : `${line}.`))
           .join(" ")}
@@ -112,15 +120,28 @@ export function ResultsScreen({
         >
           {headline}
         </h2>
-        <p
-          aria-hidden
-          className={cn(
-            "text-muted-foreground",
-            screen ? "text-xl lg:text-3xl" : "text-base",
-          )}
-        >
-          {how}
-        </p>
+        {how && (
+          <p
+            aria-hidden
+            className={cn(
+              "text-muted-foreground",
+              screen ? "text-xl lg:text-3xl" : "text-base",
+            )}
+          >
+            {how}
+          </p>
+        )}
+        {endNote && (
+          <p
+            aria-hidden
+            className={cn(
+              "font-mono tracking-wider text-muted-foreground uppercase",
+              screen ? "text-sm lg:text-lg" : "text-xs",
+            )}
+          >
+            {endNote}
+          </p>
+        )}
         {yourLine && (
           <p aria-hidden className="text-lg font-semibold">
             {yourLine}
@@ -223,6 +244,13 @@ export function ResultsScreen({
     </section>
   );
 }
+
+const END_NOTES: Record<GameResults["endReason"], string | null> = {
+  completed: null,
+  hostEnded: "The host ended the game early",
+  abandoned: "The game ended because players left or lost connection",
+  serverRestart: "The game stopped when the server restarted",
+};
 
 function points(n: number) {
   return `${n} ${n === 1 ? "point" : "points"}`;
