@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { AnswerFeedback } from "@/components/game/answer-feedback";
 import {
   AnswerOptions,
@@ -9,17 +11,41 @@ import { Countdown } from "@/components/game/countdown";
 import { RevealBanner } from "@/components/game/reveal-banner";
 import { ShootoutStatus } from "@/components/shootout/shootout-status";
 import { ScreenQuestion } from "@/components/spectator/screen-question";
+import { friendlyError } from "@/lib/errors";
 import type { RoomView } from "@/lib/room-store/room-reducer";
+import type { ApiResponse } from "@/shared/api";
+import type { OptionId } from "@/shared/events";
 
 /**
  * The question and reveal stages (T5). Players get the countdown (or the
  * reveal banner), the question and the four answers; a spectating host gets
  * the big-screen view. Everything comes from the room store.
  *
- * Answering isn't wired yet (T7): the buttons show but don't send.
+ * A pick is sent once (T7); every button turns off until the server
+ * answers. What it says comes back as answer:feedback, or as a refusal.
  */
-export function QuestionStage({ view }: { view: RoomView }) {
+export function QuestionStage({
+  view,
+  onAnswer,
+}: {
+  view: RoomView;
+  /** Sends answer:submit and resolves with the server's reply. */
+  onAnswer: (
+    questionId: string,
+    optionId: OptionId,
+  ) => Promise<ApiResponse<null>>;
+}) {
   const { room, shownQuestion: question, clockOffset } = view;
+  // This player's pick and any refusal message, for the question they
+  // belong to (a new question starts clean).
+  const [pick, setPick] = useState<{
+    questionId: string;
+    optionId: string;
+  } | null>(null);
+  const [refusal, setRefusal] = useState<{
+    questionId: string;
+    message: string;
+  } | null>(null);
   const closed = room.lastClosed;
   const durationMs = room.settings.questionDurationSec * 1000;
   const revealMs = room.settings.revealDurationSec * 1000;
@@ -88,6 +114,27 @@ export function QuestionStage({ view }: { view: RoomView }) {
   const correctText = revealed
     ? question.options.find((o) => o.id === closed.correctOptionId)?.text
     : null;
+  const selectedId =
+    pick?.questionId === question.questionId ? pick.optionId : null;
+  const refusalMessage =
+    refusal?.questionId === question.questionId ? refusal.message : null;
+
+  async function answer(optionId: string) {
+    if (!question || mode !== "ready") return;
+    const questionId = question.questionId;
+    setPick({ questionId, optionId });
+    setRefusal(null);
+    const reply = await onAnswer(questionId, optionId as OptionId);
+    // questionClosed shows as "Too slow" and alreadyAnswered changes
+    // nothing; anything else gets a short message.
+    if (
+      !reply.ok &&
+      reply.code !== "questionClosed" &&
+      reply.code !== "alreadyAnswered"
+    ) {
+      setRefusal({ questionId, message: friendlyError(reply.code) });
+    }
+  }
 
   return (
     <section className="flex w-full max-w-md flex-col gap-4">
@@ -128,10 +175,17 @@ export function QuestionStage({ view }: { view: RoomView }) {
       <h2 className="text-xl font-semibold text-balance wrap-anywhere">
         {question.text}
       </h2>
+      {mode === "watching" && !shootout && (
+        <p className="font-mono text-xs tracking-widest text-muted-foreground uppercase">
+          Watching · you&apos;re not answering this one
+        </p>
+      )}
       <AnswerOptions
         options={question.options}
         mode={mode}
+        selectedId={selectedId}
         correctId={revealed ? closed.correctOptionId : null}
+        onAnswer={answer}
         feedback={
           view.feedback && (
             <AnswerFeedback
@@ -142,6 +196,11 @@ export function QuestionStage({ view }: { view: RoomView }) {
           )
         }
       />
+      {refusalMessage && (
+        <p role="alert" className="text-sm text-destructive">
+          {refusalMessage}
+        </p>
+      )}
     </section>
   );
 }

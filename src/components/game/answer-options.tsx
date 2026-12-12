@@ -80,7 +80,9 @@ export function AnswerOptions({
       <div
         role="group"
         aria-label="Answers"
-        className="grid w-full gap-3 md:grid-cols-2"
+        // One column: the player screen is phone-width, and two columns
+        // left long answers too little room next to the Correct/Wrong tag.
+        className="grid w-full gap-3"
       >
         {options.map((option, index) => {
           const letter = LETTERS[index];

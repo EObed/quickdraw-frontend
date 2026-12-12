@@ -17,6 +17,7 @@ import {
 } from "@/lib/room-store/use-room-store";
 import { useKeepAwake } from "@/lib/use-keep-awake";
 import type { ApiResponse } from "@/shared/api";
+import type { OptionId } from "@/shared/events";
 
 // The tie-break intro lasts this long on the server (shootout:started's
 // firstQuestionAt), used for the intro's bar.
@@ -40,7 +41,8 @@ export function LiveRoom({
 }) {
   // Every screen in the room stays on (players and a spectating host).
   useKeepAwake();
-  const { view, status, reconnect, send } = useRoomStore(roomCode);
+  const { view, status, reconnect, send, submitAnswer } =
+    useRoomStore(roomCode);
   // Keeps the "another tab" screen up while Take over connects.
   const [takingOver, setTakingOver] = useState(false);
 
@@ -101,7 +103,12 @@ export function LiveRoom({
     <>
       {status === "reconnecting" && <ReconnectingBanner />}
       {view ? (
-        <Stage view={view} categoryName={categoryName} send={send} />
+        <Stage
+          view={view}
+          categoryName={categoryName}
+          send={send}
+          submitAnswer={submitAnswer}
+        />
       ) : (
         <p
           role="status"
@@ -118,10 +125,15 @@ function Stage({
   view,
   categoryName,
   send,
+  submitAnswer,
 }: {
   view: RoomView;
   categoryName: string | null;
   send: (event: SimpleEvent) => Promise<ApiResponse<null>>;
+  submitAnswer: (
+    questionId: string,
+    optionId: OptionId,
+  ) => Promise<ApiResponse<null>>;
 }) {
   const { room } = view;
   const bigScreen = room.me.role === "spectator";
@@ -137,7 +149,7 @@ function Stage({
       );
     case "question":
     case "reveal":
-      return <QuestionStage view={view} />;
+      return <QuestionStage view={view} onAnswer={submitAnswer} />;
     case "shootoutIntro": {
       const shootout = room.shootout;
       // A contender's own score is the tied score; after a refresh,

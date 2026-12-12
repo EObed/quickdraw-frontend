@@ -9,7 +9,7 @@ import {
 } from "@/lib/room-store/room-reducer";
 import { useRoomSocket, type RoomSocket } from "@/lib/socket/use-room-socket";
 import type { ApiResponse } from "@/shared/api";
-import type { RoomStateData } from "@/shared/events";
+import type { OptionId, RoomStateData } from "@/shared/events";
 
 /** Client events that carry nothing but their reply callback. */
 export type SimpleEvent = "game:start" | "game:end" | "room:leave";
@@ -27,14 +27,14 @@ const NOT_CONNECTED: ApiResponse<null> = {
  * Sends an event and waits for the server's reply. Asks once more only if
  * the reply never came (G18): never after a refusal, and never in a loop.
  */
-async function send(
+async function request(
   socket: RoomSocket | null,
-  event: SimpleEvent,
+  emit: (s: RoomSocket) => Promise<ApiResponse<null>>,
 ): Promise<ApiResponse<null>> {
   for (let attempt = 1; attempt <= 2; attempt++) {
     if (!socket?.connected) return NOT_CONNECTED;
     try {
-      return await socket.timeout(ACK_TIMEOUT_MS).emitWithAck(event);
+      return await emit(socket);
     } catch {
       // No reply in time: try once more.
     }
@@ -108,10 +108,29 @@ export function useRoomStore(roomCode: string) {
     return () => off.forEach((fn) => fn());
   }, [socket, onRoomState]);
 
-  const sendEvent = useCallback(
-    (event: SimpleEvent) => send(socket, event),
+  const send = useCallback(
+    (event: SimpleEvent) =>
+      request(socket, (s) => s.timeout(ACK_TIMEOUT_MS).emitWithAck(event)),
     [socket],
   );
 
-  return { view, dispatch, send: sendEvent, ...connection };
+  /**
+   * Sends this player's answer. The result arrives as answer:feedback (or a
+   * refusal, e.g. questionClosed when someone else was first).
+   */
+  const submitAnswer = useCallback(
+    async (questionId: string, optionId: OptionId) => {
+      dispatch({ type: "answerSent" });
+      const reply = await request(socket, (s) =>
+        s
+          .timeout(ACK_TIMEOUT_MS)
+          .emitWithAck("answer:submit", { questionId, optionId }),
+      );
+      if (!reply.ok) dispatch({ type: "answerRefused", code: reply.code });
+      return reply;
+    },
+    [socket],
+  );
+
+  return { view, send, submitAnswer, ...connection };
 }
