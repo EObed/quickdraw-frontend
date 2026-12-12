@@ -10,12 +10,16 @@ import { QuestionStage } from "@/components/room/question-stage";
 import { ReconnectingBanner } from "@/components/room/reconnecting-banner";
 import { SessionReplaced } from "@/components/room/session-replaced";
 import { ShootoutIntro } from "@/components/shootout/shootout-intro";
+import { EndGameControl } from "@/components/spectator/end-game-control";
+import { FullscreenButton } from "@/components/spectator/fullscreen-button";
+import { friendlyError } from "@/lib/errors";
 import type { RoomView } from "@/lib/room-store/room-reducer";
 import {
   useRoomStore,
   type SimpleEvent,
 } from "@/lib/room-store/use-room-store";
 import { useKeepAwake } from "@/lib/use-keep-awake";
+import { cn } from "@/lib/utils";
 import type { ApiResponse } from "@/shared/api";
 import type { OptionId } from "@/shared/events";
 
@@ -102,6 +106,7 @@ export function LiveRoom({
   return (
     <>
       {status === "reconnecting" && <ReconnectingBanner />}
+      {view && <HostControls view={view} onEnd={() => send("game:end")} />}
       {view ? (
         <Stage
           view={view}
@@ -212,6 +217,61 @@ function ConnectionMessage({
           Home
         </Link>
       </div>
+    </div>
+  );
+}
+
+/**
+ * The host's bar during a game (T10): End game for any host, and
+ * Fullscreen for a spectating host's big screen. Ending goes to the
+ * results, or to a shootout if the top players are tied.
+ */
+function HostControls({
+  view,
+  onEnd,
+}: {
+  view: RoomView;
+  onEnd: () => Promise<ApiResponse<null>>;
+}) {
+  const [ending, setEnding] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { room } = view;
+  const isHost = room.hostPlayerId === room.me.playerId;
+  const bigScreen = room.me.role === "spectator";
+  const playing = room.status === "inProgress" && room.stage !== "lobby";
+  if (!isHost || !playing) return null;
+
+  async function end() {
+    setEnding(true);
+    setError(null);
+    const reply = await onEnd();
+    setEnding(false);
+    if (!reply.ok) setError(friendlyError(reply.code));
+  }
+
+  return (
+    <div
+      className={cn(
+        "flex w-full flex-col items-end gap-1",
+        bigScreen ? "max-w-6xl" : "max-w-md",
+      )}
+    >
+      {/* Wraps on very narrow screens so End game never sticks out. */}
+      <div className="flex flex-wrap items-start justify-end gap-2">
+        {bigScreen && <FullscreenButton />}
+        <EndGameControl
+          // Starts fresh in a shootout: ending at a tie leads to one, and
+          // the confirm step shouldn't still be open there.
+          key={room.phase}
+          ending={ending}
+          onEnd={end}
+        />
+      </div>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
