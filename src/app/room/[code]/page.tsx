@@ -6,11 +6,11 @@ import { Suspense } from "react";
 import { primaryAction, secondaryAction } from "@/components/game-styles";
 import { LobbyView } from "@/components/lobby/lobby-view";
 import { AutoRefresh } from "@/components/room/auto-refresh";
-import type { RoomDetailsData } from "@/lib/contract";
 import { friendlyError } from "@/lib/errors";
 import { roomCodeSchema } from "@/lib/room-code";
 import { apiRequest } from "@/lib/server/api";
 import { readRoomSession } from "@/lib/server/session";
+import type { RoomLobbyData } from "@/shared/rooms";
 
 export const metadata: Metadata = {
   title: "Room · QuickDraw",
@@ -68,7 +68,7 @@ async function Room({
   const session = await readRoomSession(code);
   if (!session) redirect(`/join?code=${code}`);
 
-  const result = await apiRequest<RoomDetailsData>(`/api/rooms/${code}`);
+  const result = await apiRequest<RoomLobbyData>(`/api/rooms/${code}`);
 
   if (!result.ok) {
     if (result.code === "roomNotFound") {

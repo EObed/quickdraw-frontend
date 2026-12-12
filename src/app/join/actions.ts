@@ -3,12 +3,12 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import type { PlayerSessionData } from "@/lib/contract";
 import { friendlyError } from "@/lib/errors";
 import { displayNameSchema } from "@/lib/names";
 import { roomCodeSchema } from "@/lib/room-code";
 import { apiRequest } from "@/lib/server/api";
 import { saveRoomSession } from "@/lib/server/session";
+import type { PlayerSessionData } from "@/shared/rooms";
 
 export type JoinRoomState = {
   error?: string;

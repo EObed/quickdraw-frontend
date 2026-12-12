@@ -2,8 +2,8 @@ import "server-only";
 
 import { headers as requestHeaders } from "next/headers";
 
-import type { ApiResponse } from "@/lib/contract";
 import { API_URL, PROXY_SECRET } from "@/lib/server/env";
+import type { ApiResponse } from "@/shared/api";
 
 const REQUEST_TIMEOUT_MS = 20_000;
 

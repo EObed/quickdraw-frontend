@@ -7,9 +7,9 @@ import { SettingsSummary } from "@/components/lobby/settings-summary";
 import { StartGame } from "@/components/lobby/start-game";
 import { RoomCodeShare } from "@/components/room/room-code-share";
 import { FullscreenButton } from "@/components/spectator/fullscreen-button";
-import type { LobbyPlayer } from "@/lib/contract";
 import { useKeepAwake } from "@/lib/use-keep-awake";
 import { cn } from "@/lib/utils";
+import type { LobbyPlayer } from "@/shared/rooms";
 
 const MAX_PLAYERS = 12;
 const HOST_ID = "p1";

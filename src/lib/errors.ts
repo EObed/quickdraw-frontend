@@ -1,4 +1,4 @@
-import type { ErrorCode } from "@/lib/contract";
+import type { ErrorCode } from "@/shared/errors";
 
 // Friendly text for each backend error code (G18).
 const MESSAGES: Partial<Record<ErrorCode, string>> = {

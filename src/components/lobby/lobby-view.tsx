@@ -5,9 +5,9 @@ import { SettingsSummary } from "@/components/lobby/settings-summary";
 import { StartGame } from "@/components/lobby/start-game";
 import { RoomCodeShare } from "@/components/room/room-code-share";
 import { FullscreenButton } from "@/components/spectator/fullscreen-button";
-import type { RoomDetailsData } from "@/lib/contract";
 import { useKeepAwake } from "@/lib/use-keep-awake";
 import { cn } from "@/lib/utils";
+import type { RoomLobbyData } from "@/shared/rooms";
 
 /**
  * The real lobby from GET /api/rooms/:code: room code and share, players,
@@ -20,7 +20,7 @@ export function LobbyView({
   room,
   youId,
 }: {
-  room: RoomDetailsData;
+  room: RoomLobbyData;
   youId: string;
 }) {
   // Every screen in the room stays on (players and a spectating host).

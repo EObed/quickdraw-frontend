@@ -3,18 +3,17 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import {
-  PLAYER_ROLES,
-  QUESTION_COUNTS,
-  QUESTION_DURATION_SEC,
-  REVEAL_DURATION_SEC,
-  type PlayerSessionData,
-  type QuestionCount,
-} from "@/lib/contract";
 import { friendlyError } from "@/lib/errors";
 import { displayNameSchema } from "@/lib/names";
 import { apiRequest } from "@/lib/server/api";
 import { saveRoomSession } from "@/lib/server/session";
+import {
+  QUESTION_COUNTS,
+  QUESTION_DURATION_SEC,
+  REVEAL_DURATION_SEC,
+  type QuestionCount,
+} from "@/shared/game";
+import { PLAYER_ROLES, type PlayerSessionData } from "@/shared/rooms";
 
 export type CreateRoomState = {
   error?: string;

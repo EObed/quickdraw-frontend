@@ -2,8 +2,8 @@ import Link from "next/link";
 import { connection } from "next/server";
 
 import { CreateRoomForm } from "@/components/create/create-room-form";
-import type { CategoriesData } from "@/lib/contract";
 import { apiRequest } from "@/lib/server/api";
+import type { CategoriesData } from "@/shared/api";
 
 /**
  * Server component: loads the categories from the game server, then renders

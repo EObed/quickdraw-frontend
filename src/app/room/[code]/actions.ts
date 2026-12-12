@@ -1,9 +1,10 @@
 "use server";
 
-import type { ErrorCode, SocketTicketData } from "@/lib/contract";
 import { roomCodeSchema } from "@/lib/room-code";
 import { apiRequest } from "@/lib/server/api";
 import { readRoomSession } from "@/lib/server/session";
+import type { SocketTicketData } from "@/shared/api";
+import type { ErrorCode } from "@/shared/errors";
 
 export type SocketTicketResult =
   | { ok: true; ticket: string; expiresAt: number | string }

@@ -1,7 +1,7 @@
 import { Crown, Tv } from "lucide-react";
 
-import type { LobbyPlayer } from "@/lib/contract";
 import { cn } from "@/lib/utils";
+import type { LobbyPlayer } from "@/shared/rooms";
 
 /**
  * Everyone in the room (G2), one row each: online/offline (dot and word,

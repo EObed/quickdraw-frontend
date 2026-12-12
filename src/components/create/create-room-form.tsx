@@ -11,14 +11,16 @@ import {
 
 import { createRoom, type CreateRoomState } from "@/app/create/actions";
 import { disabledAction, primaryAction } from "@/components/game-styles";
-import type { CategoriesData, PlayerRole, QuestionCount } from "@/lib/contract";
+import { DISPLAY_NAME_INPUT_MAX } from "@/lib/names";
+import { cn } from "@/lib/utils";
+import type { CategoriesData } from "@/shared/api";
+import type { PlayerRole } from "@/shared/events";
 import {
   QUESTION_COUNTS,
   QUESTION_DURATION_SEC,
   REVEAL_DURATION_SEC,
-} from "@/lib/contract";
-import { DISPLAY_NAME_INPUT_MAX } from "@/lib/names";
-import { cn } from "@/lib/utils";
+  type QuestionCount,
+} from "@/shared/game";
 
 const MIXED_BAG = "mixed";
 

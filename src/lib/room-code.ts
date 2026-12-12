@@ -1,9 +1,14 @@
 import { z } from "zod";
 
-// Room codes (G12): 6 characters from a 31-character alphabet with no
-// look-alikes (no 0, O, 1, I or L), so they're easy to read out and type.
-export const ROOM_CODE_LENGTH = 6;
-const ROOM_CODE_PATTERN = /^[A-HJKMNP-Z2-9]{6}$/;
+import { ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from "@/shared/game";
+
+// Room codes (G12): 6 characters with no look-alikes (no 0, O, 1, I or L),
+// from the backend's shared rules. This schema is the frontend's own only so
+// players get friendlier messages and spaces inside a code are dropped.
+export { ROOM_CODE_LENGTH };
+const ROOM_CODE_PATTERN = new RegExp(
+  `^[${ROOM_CODE_ALPHABET}]{${ROOM_CODE_LENGTH}}$`,
+);
 
 /** Upper-cases and removes spaces, so "k7qx 2m" becomes "K7QX2M". */
 export function normalizeRoomCode(input: string): string {
