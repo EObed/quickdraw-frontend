@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { primaryAction, secondaryAction } from "@/components/game-styles";
 import { LobbyView } from "@/components/lobby/lobby-view";
 import { AutoRefresh } from "@/components/room/auto-refresh";
+import { RoomConnection } from "@/components/room/room-connection";
 import { friendlyError } from "@/lib/errors";
 import { roomCodeSchema } from "@/lib/room-code";
 import { apiRequest } from "@/lib/server/api";
@@ -101,14 +102,14 @@ async function Room({
 
   if (room.status === "inProgress") {
     return (
-      <>
+      <RoomConnection roomCode={code}>
         <RoomMessage
           title="This game is in progress"
           body="Playing along live arrives with the live game."
         />
         {/* Keeps checking, so the page moves on when the game ends. */}
         <AutoRefresh intervalMs={LOBBY_REFRESH_MS} />
-      </>
+      </RoomConnection>
     );
   }
   if (room.status === "finished" || room.status === "closed") {
@@ -118,11 +119,13 @@ async function Room({
   }
 
   return (
-    <>
+    // The live connection (T3). Until the room store (T4/T5) takes over,
+    // the lobby itself still comes from REST, refreshed every few seconds.
+    <RoomConnection roomCode={code}>
       <LobbyView room={room} youId={session.playerId} />
       {/* Picks up the game starting too: the page then shows "in progress". */}
       <AutoRefresh intervalMs={LOBBY_REFRESH_MS} />
-    </>
+    </RoomConnection>
   );
 }
 
