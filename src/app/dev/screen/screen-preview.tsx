@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 
 import type { AnswerOption } from "@/components/game/answer-options";
-import type { QuestionEndReason } from "@/components/game/reveal-banner";
 import { EndGameControl } from "@/components/spectator/end-game-control";
 import { FullscreenButton } from "@/components/spectator/fullscreen-button";
 import {
@@ -12,6 +11,7 @@ import {
 } from "@/components/spectator/screen-question";
 import { getClockOffset } from "@/lib/clock";
 import { useKeepAwake } from "@/lib/use-keep-awake";
+import type { QuestionEndReason } from "@/shared/events";
 
 const QUESTIONS: {
   text: string;

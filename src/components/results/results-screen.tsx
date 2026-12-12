@@ -4,44 +4,36 @@ import Link from "next/link";
 import { primaryAction } from "@/components/game-styles";
 import { StatusAnnouncer } from "@/components/status-announcer";
 import { cn } from "@/lib/utils";
+import type { RoomEvents } from "@/shared/events";
 
-// TEMPORARY: what game:finished tells everyone (§24.2). Replace with the
-// type from src/shared after the sync (step 6.0).
-export type DecidedBy = "score" | "shootout" | "shared";
-export type Standing = {
-  playerId: string;
-  displayName: string;
-  score: number;
-  /** Shootout points, for contenders only. */
-  shootoutPoints?: number;
-};
+/** The final results, as game:finished, the room state and GET /results
+ * all send them. */
+export type GameResults = Omit<RoomEvents["game:finished"], "stateVersion">;
 
 /**
  * The end of the game: who won, how it was decided, and everyone's final
  * score, which nobody has seen until now (§24.1). The winners come from the
  * server; this only counts places for display (equal scores share a place).
- * A spectating host is never in the standings. size="screen" is for the
- * big screen.
+ * A spectating host is never in the standings, and players who left are
+ * marked "Left" (they can never win). size="screen" is for the big screen.
  */
 export function ResultsScreen({
-  standings,
-  winnerIds,
-  decidedBy,
-  tiedScore,
+  results,
   youId,
   size = "normal",
 }: {
-  /** Highest score first, as the server sends them. */
-  standings: Standing[];
-  winnerIds: string[];
-  decidedBy: DecidedBy;
-  /** The top score the shootout started from, if there was one. */
-  tiedScore?: number;
+  results: GameResults;
   /** This player's id; null for a spectating host. */
   youId: string | null;
   size?: "normal" | "screen";
 }) {
   const screen = size === "screen";
+  // Highest score first, then join order, as the server sends them.
+  const { standings, winnerIds, decidedBy, shootout } = results;
+  // Contenders all started the shootout on the same main-game score.
+  const tiedScore = shootout
+    ? standings.find((s) => shootout.contenderIds.includes(s.playerId))?.score
+    : undefined;
   const winners = standings.filter((s) => winnerIds.includes(s.playerId));
   const names = listNames(winners.map((w) => w.displayName));
   const youWon = youId !== null && winnerIds.includes(youId);
@@ -58,7 +50,9 @@ export function ResultsScreen({
       ? `Top score: ${points(winners[0]?.score ?? 0)}`
       : decidedBy === "shootout"
         ? `Tied${tiedScore === undefined ? "" : ` on ${points(tiedScore)}`}, then first to 2 correct answers`
-        : "Still level after the shootout";
+        : shootout
+          ? "Still level after the shootout"
+          : `Level on ${points(winners[0]?.score ?? 0)}`;
 
   // Places: equal scores share a place ("1, 1, 3"), except that winners
   // come before anyone they tied with (a shootout decided between them).
@@ -147,6 +141,10 @@ export function ResultsScreen({
           {standings.map((s, i) => {
             const winner = winnerIds.includes(s.playerId);
             const mine = s.playerId === youId;
+            const left = s.status === "left";
+            const shootoutPoints = shootout?.contenderIds.includes(s.playerId)
+              ? (shootout.points[s.playerId] ?? 0)
+              : undefined;
             return (
               <li
                 key={s.playerId}
@@ -191,9 +189,14 @@ export function ResultsScreen({
                     Winner
                   </span>
                 )}
-                {s.shootoutPoints !== undefined && (
+                {left && (
+                  <span className="shrink-0 rounded-sm border border-border px-1.5 py-0.5 font-mono text-xs tracking-wider text-muted-foreground uppercase">
+                    Left
+                  </span>
+                )}
+                {shootoutPoints !== undefined && (
                   <span className="shrink-0 font-mono text-xs tracking-wider text-muted-foreground uppercase">
-                    Shootout {s.shootoutPoints}
+                    Shootout {shootoutPoints}
                   </span>
                 )}
                 <span

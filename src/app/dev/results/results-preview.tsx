@@ -4,46 +4,64 @@ import { useState } from "react";
 
 import {
   ResultsScreen,
-  type DecidedBy,
-  type Standing,
+  type GameResults,
 } from "@/components/results/results-screen";
 import { useKeepAwake } from "@/lib/use-keep-awake";
 import { cn } from "@/lib/utils";
+import type { DecidedBy } from "@/shared/events";
 
-// Sample endings. Scores are as the server would send them, highest first.
-const SCENARIOS: Record<
-  DecidedBy,
-  { standings: Standing[]; winnerIds: string[]; tiedScore?: number }
-> = {
+// Sample endings, shaped exactly like game:finished (highest score first,
+// then join order).
+const SCENARIOS: Record<DecidedBy, GameResults> = {
   score: {
-    standings: [
-      { playerId: "p1", displayName: "Kofi", score: 6 },
-      { playerId: "p2", displayName: "Ama", score: 4 },
-      { playerId: "p3", displayName: "Esi", score: 4 },
-      { playerId: "p4", displayName: "Nana Yaa the Quiz Champion", score: 1 },
-      { playerId: "p5", displayName: "Kwame", score: 0 },
-    ],
+    endReason: "completed",
+    decidedBy: "score",
     winnerIds: ["p1"],
+    standings: [
+      { playerId: "p1", displayName: "Kofi", score: 6, status: "active" },
+      { playerId: "p2", displayName: "Ama", score: 4, status: "active" },
+      { playerId: "p3", displayName: "Esi", score: 4, status: "left" },
+      {
+        playerId: "p4",
+        displayName: "Nana Yaa the Quiz Champion",
+        score: 1,
+        status: "active",
+      },
+      { playerId: "p5", displayName: "Kwame", score: 0, status: "active" },
+    ],
+    shootout: null,
   },
   shootout: {
-    standings: [
-      { playerId: "p2", displayName: "Ama", score: 5, shootoutPoints: 2 },
-      { playerId: "p1", displayName: "Kofi", score: 5, shootoutPoints: 1 },
-      { playerId: "p3", displayName: "Esi", score: 3 },
-      { playerId: "p5", displayName: "Kwame", score: 1 },
-    ],
+    endReason: "completed",
+    decidedBy: "shootout",
     winnerIds: ["p2"],
-    tiedScore: 5,
+    standings: [
+      { playerId: "p1", displayName: "Kofi", score: 5, status: "active" },
+      { playerId: "p2", displayName: "Ama", score: 5, status: "active" },
+      { playerId: "p3", displayName: "Esi", score: 3, status: "active" },
+      { playerId: "p5", displayName: "Kwame", score: 1, status: "active" },
+    ],
+    shootout: {
+      contenderIds: ["p1", "p2"],
+      points: { p1: 1, p2: 2 },
+      questionsPlayed: 3,
+    },
   },
   shared: {
-    standings: [
-      { playerId: "p1", displayName: "Kofi", score: 4, shootoutPoints: 1 },
-      { playerId: "p2", displayName: "Ama", score: 4, shootoutPoints: 1 },
-      { playerId: "p3", displayName: "Esi", score: 4, shootoutPoints: 0 },
-      { playerId: "p5", displayName: "Kwame", score: 2 },
-    ],
+    endReason: "completed",
+    decidedBy: "shared",
     winnerIds: ["p1", "p2"],
-    tiedScore: 4,
+    standings: [
+      { playerId: "p1", displayName: "Kofi", score: 4, status: "active" },
+      { playerId: "p2", displayName: "Ama", score: 4, status: "active" },
+      { playerId: "p3", displayName: "Esi", score: 4, status: "active" },
+      { playerId: "p5", displayName: "Kwame", score: 2, status: "active" },
+    ],
+    shootout: {
+      contenderIds: ["p1", "p2", "p3"],
+      points: { p1: 1, p2: 1, p3: 0 },
+      questionsPlayed: 5,
+    },
   },
 };
 
@@ -79,10 +97,7 @@ export function ResultsPreview() {
       <ResultsScreen
         // A new key replays the entrance and the announcement.
         key={`${decidedBy}-${viewer}`}
-        standings={scenario.standings}
-        winnerIds={scenario.winnerIds}
-        decidedBy={decidedBy}
-        tiedScore={scenario.tiedScore}
+        results={scenario}
         youId={VIEWERS[viewer].youId}
         size={screen ? "screen" : "normal"}
       />

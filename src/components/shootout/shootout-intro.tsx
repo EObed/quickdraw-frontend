@@ -1,7 +1,6 @@
 "use client";
 
 import { StatusAnnouncer } from "@/components/status-announcer";
-import type { ServerTime } from "@/lib/clock";
 import { useMsUntil } from "@/lib/use-ms-until";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +27,7 @@ export function ShootoutIntro({
   tiedScore: number;
   winsNeeded: number;
   /** The server's firstQuestionAt. */
-  firstQuestionAt: ServerTime;
+  firstQuestionAt: number;
   /** From getClockOffset(serverNow). */
   offset: number;
   /** How long the intro lasts, for the bar. */

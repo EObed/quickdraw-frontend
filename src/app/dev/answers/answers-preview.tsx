@@ -12,12 +12,10 @@ import {
   type AnswerOption,
 } from "@/components/game/answer-options";
 import { Countdown } from "@/components/game/countdown";
-import {
-  RevealBanner,
-  type QuestionEndReason,
-} from "@/components/game/reveal-banner";
+import { RevealBanner } from "@/components/game/reveal-banner";
 import { getClockOffset } from "@/lib/clock";
 import { useKeepAwake } from "@/lib/use-keep-awake";
+import type { QuestionEndReason } from "@/shared/events";
 
 // Sample question. The long option checks that text wraps nicely.
 const OPTIONS: AnswerOption[] = [

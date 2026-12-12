@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { msUntil, type ServerTime } from "@/lib/clock";
+import { msUntil } from "@/lib/clock";
 
 const TICK_MS = 100;
 
@@ -13,7 +13,7 @@ const TICK_MS = 100;
  * Returns null until the first tick in the browser, so the server-rendered
  * HTML and the browser's first render agree.
  */
-export function useMsUntil(target: ServerTime, offset: number): number | null {
+export function useMsUntil(target: number, offset: number): number | null {
   const [msLeft, setMsLeft] = useState<number | null>(null);
 
   useEffect(() => {

@@ -7,7 +7,7 @@ import type { SocketTicketData } from "@/shared/api";
 import type { ErrorCode } from "@/shared/errors";
 
 export type SocketTicketResult =
-  | { ok: true; ticket: string; expiresAt: number | string }
+  | { ok: true; ticket: string; expiresAt: number }
   | { ok: false; code: ErrorCode };
 
 /**

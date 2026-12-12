@@ -1,6 +1,5 @@
 "use client";
 
-import type { ServerTime } from "@/lib/clock";
 import { useMsUntil } from "@/lib/use-ms-until";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +25,7 @@ export function Countdown({
   size = "normal",
 }: {
   /** The server's deadline. */
-  endsAt: ServerTime;
+  endsAt: number;
   /** From getClockOffset(serverNow). */
   offset: number;
   /** The full time for this question, for the bar and colours. */

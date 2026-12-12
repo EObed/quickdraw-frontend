@@ -4,11 +4,10 @@ import { Check } from "lucide-react";
 
 import type { AnswerOption } from "@/components/game/answer-options";
 import { Countdown } from "@/components/game/countdown";
-import type { QuestionEndReason } from "@/components/game/reveal-banner";
 import { StatusAnnouncer } from "@/components/status-announcer";
-import type { ServerTime } from "@/lib/clock";
 import { useMsUntil } from "@/lib/use-ms-until";
 import { cn } from "@/lib/utils";
+import type { QuestionEndReason } from "@/shared/events";
 
 const LETTERS = ["A", "B", "C", "D"];
 
@@ -26,7 +25,7 @@ export type ClosedQuestion = {
   correctOptionId: string;
   explanation?: string | null;
   /** The server's nextQuestionAt. */
-  nextAt: ServerTime;
+  nextAt: number;
 };
 
 /**
@@ -55,7 +54,7 @@ export function ScreenQuestion({
   text: string;
   /** In the order given (a-d). */
   options: AnswerOption[];
-  endsAt: ServerTime;
+  endsAt: number;
   /** From getClockOffset(serverNow). */
   offset: number;
   durationMs: number;

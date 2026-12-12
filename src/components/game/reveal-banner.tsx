@@ -1,17 +1,12 @@
 "use client";
 
 import { StatusAnnouncer } from "@/components/status-announcer";
-import type { ServerTime } from "@/lib/clock";
 import { useMsUntil } from "@/lib/use-ms-until";
 import { cn } from "@/lib/utils";
+import type { QuestionEndReason } from "@/shared/events";
 
-// Why a question ended (G4). TEMPORARY: the backend's values are camelCase
-// (allLockedOut is confirmed; check the others) - import it from src/shared
-// after the sync (step 6.0).
-export type QuestionEndReason =
-  "correctAnswer" | "timeout" | "allLockedOut" | "gameEnded";
-
-// Never names who answered (§24.1).
+// Never names who answered (§24.1). gameEnded never reaches a reveal (the
+// host ending the game goes straight to the results), but has text anyway.
 const HEADLINES: Record<QuestionEndReason, string> = {
   correctAnswer: "This question has been answered",
   timeout: "Time's up, nobody got it",
@@ -35,7 +30,7 @@ export function RevealBanner({
   endReason: QuestionEndReason;
   explanation?: string | null;
   /** When the next thing starts (the server's nextQuestionAt). */
-  nextAt: ServerTime;
+  nextAt: number;
   /** From getClockOffset(serverNow). */
   offset: number;
   /** How long the reveal lasts, for the bar. */
