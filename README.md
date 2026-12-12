@@ -19,11 +19,11 @@ Run the backend at the same time. Without it, the home page stays on
 
 ### Environment variables
 
-| Name                     | Where it's used                                                                                                      | Example                 |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| `API_URL`                | Server only (pages, actions)                                                                                         | `http://localhost:4000` |
-| `NEXT_PUBLIC_SOCKET_URL` | Browser (live game socket)                                                                                           | `http://localhost:4000` |
-| `QUICKDRAW_PROXY_SECRET` | Server only. Same value as the backend's `FRONTEND_PROXY_SECRET`, so rate limits count each player. Optional locally | 32+ random characters   |
+| Name                     | Where it's used                                                                                                                              | Example                 |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| `API_URL`                | Server only (pages, actions)                                                                                                                 | `http://localhost:4000` |
+| `NEXT_PUBLIC_SOCKET_URL` | Browser (live game socket)                                                                                                                   | `http://localhost:4000` |
+| `QUICKDRAW_PROXY_SECRET` | Server only. Same value as the backend's `FRONTEND_PROXY_SECRET`, so rate limits count each player. Optional locally, required when deployed | 32+ random characters   |
 
 ### Scripts
 
@@ -37,6 +37,22 @@ Run the backend at the same time. Without it, the home page stays on
 | `pnpm test`      | Unit tests (Vitest)           |
 
 CI runs lint and typecheck on every push and pull request.
+
+## Deploying (Vercel + Render)
+
+| Where            | Setting                  | Value                                                                                             |
+| ---------------- | ------------------------ | ------------------------------------------------------------------------------------------------- |
+| Vercel           | `API_URL`                | The backend's Render URL, e.g. `https://quickdraw-api.onrender.com`                               |
+| Vercel           | `NEXT_PUBLIC_SOCKET_URL` | The same Render URL (https; the CSP allows the matching `wss://`)                                 |
+| Vercel           | `QUICKDRAW_PROXY_SECRET` | Exactly the backend's `FRONTEND_PROXY_SECRET` (32+ characters)                                    |
+| Render (backend) | `FRONTEND_ORIGIN`        | The exact Vercel address, `https://...` with no trailing slash. Only this origin can open sockets |
+
+On Vercel the build stops with a list of problems if any of the three is
+missing, isn't `https://`, or the secret is too short. Because sockets only
+accept `FRONTEND_ORIGIN`, Vercel preview URLs can load pages but can't play.
+
+Generate a secret with
+`node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`.
 
 ## Routes
 
