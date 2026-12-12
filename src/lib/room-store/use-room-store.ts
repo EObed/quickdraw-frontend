@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useReducer } from "react";
+import { useCallback, useEffect, useReducer, useRef } from "react";
 
 import {
   roomReducer,
@@ -108,10 +108,27 @@ export function useRoomStore(roomCode: string) {
     return () => off.forEach((fn) => fn());
   }, [socket, onRoomState]);
 
+  // One request of each kind at a time (T13): a second press or key while
+  // one is waiting shares its reply instead of sending again, even before
+  // the screen has turned the button off.
+  const inFlight = useRef(new Map<string, Promise<ApiResponse<null>>>());
+  const once = useCallback(
+    (key: string, run: () => Promise<ApiResponse<null>>) => {
+      const pending = inFlight.current.get(key);
+      if (pending) return pending;
+      const p = run().finally(() => inFlight.current.delete(key));
+      inFlight.current.set(key, p);
+      return p;
+    },
+    [],
+  );
+
   const send = useCallback(
     (event: SimpleEvent) =>
-      request(socket, (s) => s.timeout(ACK_TIMEOUT_MS).emitWithAck(event)),
-    [socket],
+      once(event, () =>
+        request(socket, (s) => s.timeout(ACK_TIMEOUT_MS).emitWithAck(event)),
+      ),
+    [socket, once],
   );
 
   /**
@@ -119,31 +136,36 @@ export function useRoomStore(roomCode: string) {
    * refusal, e.g. questionClosed when someone else was first).
    */
   const submitAnswer = useCallback(
-    async (questionId: string, optionId: OptionId) => {
-      dispatch({ type: "answerSent" });
-      const reply = await request(socket, (s) =>
-        s
-          .timeout(ACK_TIMEOUT_MS)
-          .emitWithAck("answer:submit", { questionId, optionId }),
-      );
-      if (!reply.ok) dispatch({ type: "answerRefused", code: reply.code });
-      return reply;
-    },
-    [socket],
+    (questionId: string, optionId: OptionId) =>
+      once("answer:submit", async () => {
+        dispatch({ type: "answerSent" });
+        const reply = await request(socket, (s) =>
+          s
+            .timeout(ACK_TIMEOUT_MS)
+            .emitWithAck("answer:submit", { questionId, optionId }),
+        );
+        if (!reply.ok) dispatch({ type: "answerRefused", code: reply.code });
+        return reply;
+      }),
+    [socket, once],
   );
 
   /**
    * Leaves the room for good (T11). On ok the server closes this socket,
    * and the status becomes "left".
    */
-  const leave = useCallback(async () => {
-    markLeaving(true);
-    const reply = await request(socket, (s) =>
-      s.timeout(ACK_TIMEOUT_MS).emitWithAck("room:leave"),
-    );
-    if (!reply.ok) markLeaving(false);
-    return reply;
-  }, [socket, markLeaving]);
+  const leave = useCallback(
+    () =>
+      once("room:leave", async () => {
+        markLeaving(true);
+        const reply = await request(socket, (s) =>
+          s.timeout(ACK_TIMEOUT_MS).emitWithAck("room:leave"),
+        );
+        if (!reply.ok) markLeaving(false);
+        return reply;
+      }),
+    [socket, markLeaving, once],
+  );
 
   return { view, send, submitAnswer, leave, ...connection };
 }
