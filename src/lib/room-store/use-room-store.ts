@@ -76,7 +76,7 @@ export function useRoomStore(roomCode: string) {
     [],
   );
   const connection = useRoomSocket(roomCode, onRoomState);
-  const { socket } = connection;
+  const { socket, markLeaving } = connection;
 
   useEffect(() => {
     if (!socket) return;
@@ -132,5 +132,18 @@ export function useRoomStore(roomCode: string) {
     [socket],
   );
 
-  return { view, send, submitAnswer, ...connection };
+  /**
+   * Leaves the room for good (T11). On ok the server closes this socket,
+   * and the status becomes "left".
+   */
+  const leave = useCallback(async () => {
+    markLeaving(true);
+    const reply = await request(socket, (s) =>
+      s.timeout(ACK_TIMEOUT_MS).emitWithAck("room:leave"),
+    );
+    if (!reply.ok) markLeaving(false);
+    return reply;
+  }, [socket, markLeaving]);
+
+  return { view, send, submitAnswer, leave, ...connection };
 }

@@ -53,3 +53,9 @@ export async function readRoomSession(
   }
   return null;
 }
+
+/** Forgets this device's session for the room (after leaving it for good). */
+export async function deleteRoomSession(roomCode: string) {
+  const cookieStore = await cookies();
+  cookieStore.delete(cookieName(roomCode));
+}

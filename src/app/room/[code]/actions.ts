@@ -2,7 +2,7 @@
 
 import { roomCodeSchema } from "@/lib/room-code";
 import { apiRequest } from "@/lib/server/api";
-import { readRoomSession } from "@/lib/server/session";
+import { deleteRoomSession, readRoomSession } from "@/lib/server/session";
 import type { SocketTicketData } from "@/shared/api";
 import type { ErrorCode } from "@/shared/errors";
 
@@ -42,4 +42,15 @@ export async function getSocketTicket(
     ticket: result.data.ticket,
     expiresAt: result.data.expiresAt,
   };
+}
+
+/**
+ * Deletes this room's session cookie after the player left (T11). A player
+ * who left can never come back, so the cookie is useless. Only ever removes
+ * this browser's own cookie for that room.
+ */
+export async function forgetRoom(roomCode: string): Promise<void> {
+  const parsed = roomCodeSchema.safeParse(roomCode);
+  if (!parsed.success) return;
+  await deleteRoomSession(parsed.data);
 }

@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
+import { forgetRoom } from "@/app/room/[code]/actions";
 import { primaryAction, secondaryAction } from "@/components/game-styles";
 import { LobbyView } from "@/components/lobby/lobby-view";
 import { ResultsScreen } from "@/components/results/results-screen";
+import { LeaveRoomControl } from "@/components/room/leave-room-control";
 import { QuestionStage } from "@/components/room/question-stage";
 import { ReconnectingBanner } from "@/components/room/reconnecting-banner";
 import { SessionReplaced } from "@/components/room/session-replaced";
@@ -45,8 +48,19 @@ export function LiveRoom({
 }) {
   // Every screen in the room stays on (players and a spectating host).
   useKeepAwake();
-  const { view, status, reconnect, send, submitAnswer } =
+  const { view, status, reconnect, send, submitAnswer, leave } =
     useRoomStore(roomCode);
+  const router = useRouter();
+
+  // Leaving is for good: forget this room's cookie, then go home.
+  async function leaveRoom() {
+    const reply = await leave();
+    if (reply.ok) {
+      await forgetRoom(roomCode);
+      router.replace("/");
+    }
+    return reply;
+  }
   // Keeps the "another tab" screen up while Take over connects.
   const [takingOver, setTakingOver] = useState(false);
 
@@ -94,6 +108,12 @@ export function LiveRoom({
       />
     );
   }
+  if (status === "left") {
+    // Shown only for the moment before the page goes home.
+    return (
+      <ConnectionMessage title="You left the room" body="Thanks for playing!" />
+    );
+  }
   if (status === "roomClosed") {
     return (
       <ConnectionMessage
@@ -106,7 +126,13 @@ export function LiveRoom({
   return (
     <>
       {status === "reconnecting" && <ReconnectingBanner />}
-      {view && <HostControls view={view} onEnd={() => send("game:end")} />}
+      {view && (
+        <RoomBar
+          view={view}
+          onEnd={() => send("game:end")}
+          onLeave={leaveRoom}
+        />
+      )}
       {view ? (
         <Stage
           view={view}
@@ -222,31 +248,42 @@ function ConnectionMessage({
 }
 
 /**
- * The host's bar during a game (T10): End game for any host, and
- * Fullscreen for a spectating host's big screen. Ending goes to the
- * results, or to a shootout if the top players are tied.
+ * The bar above the room's screens: Leave room for everyone (T11), and
+ * during a game End game for any host and Fullscreen for a spectating
+ * host's big screen (T10). Ending goes to the results, or to a shootout if
+ * the top players are tied. Hidden on the results (Play again goes home).
  */
-function HostControls({
+function RoomBar({
   view,
   onEnd,
+  onLeave,
 }: {
   view: RoomView;
   onEnd: () => Promise<ApiResponse<null>>;
+  onLeave: () => Promise<ApiResponse<null>>;
 }) {
-  const [ending, setEnding] = useState(false);
+  const [busy, setBusy] = useState<"ending" | "leaving" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { room } = view;
   const isHost = room.hostPlayerId === room.me.playerId;
   const bigScreen = room.me.role === "spectator";
   const playing = room.status === "inProgress" && room.stage !== "lobby";
-  if (!isHost || !playing) return null;
+  if (room.stage === "results") return null;
 
-  async function end() {
-    setEnding(true);
+  async function run(
+    kind: "ending" | "leaving",
+    action: () => Promise<ApiResponse<null>>,
+  ) {
+    setBusy(kind);
     setError(null);
-    const reply = await onEnd();
-    setEnding(false);
-    if (!reply.ok) setError(friendlyError(reply.code));
+    const reply = await action();
+    if (!reply.ok) {
+      setBusy(null);
+      setError(friendlyError(reply.code));
+    } else if (kind === "ending") {
+      setBusy(null);
+    }
+    // After leaving, stay "Leaving..." while the page goes home.
   }
 
   return (
@@ -256,15 +293,21 @@ function HostControls({
         bigScreen ? "max-w-6xl" : "max-w-md",
       )}
     >
-      {/* Wraps on very narrow screens so End game never sticks out. */}
+      {/* Wraps on very narrow screens so nothing sticks out. */}
       <div className="flex flex-wrap items-start justify-end gap-2">
-        {bigScreen && <FullscreenButton />}
-        <EndGameControl
-          // Starts fresh in a shootout: ending at a tie leads to one, and
-          // the confirm step shouldn't still be open there.
-          key={room.phase}
-          ending={ending}
-          onEnd={end}
+        {playing && bigScreen && <FullscreenButton />}
+        {playing && isHost && (
+          <EndGameControl
+            // Starts fresh in a shootout: ending at a tie leads to one, and
+            // the confirm step shouldn't still be open there.
+            key={room.phase}
+            ending={busy === "ending"}
+            onEnd={() => run("ending", onEnd)}
+          />
+        )}
+        <LeaveRoomControl
+          leaving={busy === "leaving"}
+          onLeave={() => run("leaving", onLeave)}
         />
       </div>
       {error && (

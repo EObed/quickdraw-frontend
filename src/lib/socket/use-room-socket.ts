@@ -25,6 +25,7 @@ export type RoomSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
  * - removed: the server no longer knows this player here (left, or an old
  *   cookie)
  * - roomClosed: the room doesn't exist any more
+ * - left: this tab left the room (room:leave); the server closed the socket
  */
 export type ConnectionStatus =
   | "connecting"
@@ -33,7 +34,8 @@ export type ConnectionStatus =
   | "replaced"
   | "dropped"
   | "removed"
-  | "roomClosed";
+  | "roomClosed"
+  | "left";
 
 // How long to wait for room:join's answer before asking once more.
 const JOIN_TIMEOUT_MS = 10_000;
@@ -55,6 +57,9 @@ export function useRoomSocket(
 ) {
   const [socket, setSocket] = useState<RoomSocket | null>(null);
   const [status, setStatus] = useState<ConnectionStatus>("connecting");
+  // Set just before room:leave, so the server closing the socket afterwards
+  // reads as "left", not as "dropped".
+  const leavingRef = useRef(false);
 
   // Latest callback, so a new function each render doesn't reconnect.
   const onRoomStateRef = useRef(onRoomState);
@@ -161,7 +166,9 @@ export function useRoomSocket(
       if (reason === "io client disconnect") return;
       // The server closed it on purpose: Socket.IO won't reconnect.
       if (reason === "io server disconnect") {
-        setStatus(replaced ? "replaced" : "dropped");
+        setStatus(
+          leavingRef.current ? "left" : replaced ? "replaced" : "dropped",
+        );
         return;
       }
       // Anything else (network, server restart) reconnects by itself.
@@ -190,5 +197,10 @@ export function useRoomSocket(
     socket.connect();
   }, [socket]);
 
-  return { socket, status, reconnect };
+  /** Say this tab is leaving (true) or gave up on leaving (false). */
+  const markLeaving = useCallback((leaving: boolean) => {
+    leavingRef.current = leaving;
+  }, []);
+
+  return { socket, status, reconnect, markLeaving };
 }
