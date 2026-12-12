@@ -11,8 +11,12 @@ import { ReconnectingBanner } from "@/components/room/reconnecting-banner";
 import { SessionReplaced } from "@/components/room/session-replaced";
 import { ShootoutIntro } from "@/components/shootout/shootout-intro";
 import type { RoomView } from "@/lib/room-store/room-reducer";
-import { useRoomStore } from "@/lib/room-store/use-room-store";
+import {
+  useRoomStore,
+  type SimpleEvent,
+} from "@/lib/room-store/use-room-store";
 import { useKeepAwake } from "@/lib/use-keep-awake";
+import type { ApiResponse } from "@/shared/api";
 
 // The tie-break intro lasts this long on the server (shootout:started's
 // firstQuestionAt), used for the intro's bar.
@@ -36,7 +40,7 @@ export function LiveRoom({
 }) {
   // Every screen in the room stays on (players and a spectating host).
   useKeepAwake();
-  const { view, status, reconnect } = useRoomStore(roomCode);
+  const { view, status, reconnect, send } = useRoomStore(roomCode);
   // Keeps the "another tab" screen up while Take over connects.
   const [takingOver, setTakingOver] = useState(false);
 
@@ -97,7 +101,7 @@ export function LiveRoom({
     <>
       {status === "reconnecting" && <ReconnectingBanner />}
       {view ? (
-        <Stage view={view} categoryName={categoryName} />
+        <Stage view={view} categoryName={categoryName} send={send} />
       ) : (
         <p
           role="status"
@@ -113,16 +117,24 @@ export function LiveRoom({
 function Stage({
   view,
   categoryName,
+  send,
 }: {
   view: RoomView;
   categoryName: string | null;
+  send: (event: SimpleEvent) => Promise<ApiResponse<null>>;
 }) {
   const { room } = view;
   const bigScreen = room.me.role === "spectator";
 
   switch (room.stage) {
     case "lobby":
-      return <LobbyView room={room} categoryName={categoryName} />;
+      return (
+        <LobbyView
+          room={room}
+          categoryName={categoryName}
+          onStart={() => send("game:start")}
+        />
+      );
     case "question":
     case "reveal":
       return <QuestionStage view={view} />;

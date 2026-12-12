@@ -7,8 +7,40 @@ import {
   type PlayerEvent,
   type RoomEvent,
 } from "@/lib/room-store/room-reducer";
-import { useRoomSocket } from "@/lib/socket/use-room-socket";
+import { useRoomSocket, type RoomSocket } from "@/lib/socket/use-room-socket";
+import type { ApiResponse } from "@/shared/api";
 import type { RoomStateData } from "@/shared/events";
+
+/** Client events that carry nothing but their reply callback. */
+export type SimpleEvent = "game:start" | "game:end" | "room:leave";
+
+// How long to wait for the server's reply before asking once more.
+const ACK_TIMEOUT_MS = 8_000;
+
+const NOT_CONNECTED: ApiResponse<null> = {
+  ok: false,
+  code: "internalError",
+  message: "Not connected",
+};
+
+/**
+ * Sends an event and waits for the server's reply. Asks once more only if
+ * the reply never came (G18): never after a refusal, and never in a loop.
+ */
+async function send(
+  socket: RoomSocket | null,
+  event: SimpleEvent,
+): Promise<ApiResponse<null>> {
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    if (!socket?.connected) return NOT_CONNECTED;
+    try {
+      return await socket.timeout(ACK_TIMEOUT_MS).emitWithAck(event);
+    } catch {
+      // No reply in time: try once more.
+    }
+  }
+  return NOT_CONNECTED;
+}
 
 // Every server → room broadcast the store applies.
 const ROOM_EVENTS = [
@@ -76,5 +108,10 @@ export function useRoomStore(roomCode: string) {
     return () => off.forEach((fn) => fn());
   }, [socket, onRoomState]);
 
-  return { view, dispatch, ...connection };
+  const sendEvent = useCallback(
+    (event: SimpleEvent) => send(socket, event),
+    [socket],
+  );
+
+  return { view, dispatch, send: sendEvent, ...connection };
 }

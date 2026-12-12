@@ -16,7 +16,6 @@ export function StartGame({
   minPlayers = 2,
   starting = false,
   error,
-  unavailable,
   onStart,
 }: {
   isHost: boolean;
@@ -28,9 +27,6 @@ export function StartGame({
   starting?: boolean;
   /** A friendly message if the server refused to start. */
   error?: string | null;
-  /** Why starting isn't possible at all right now (shown once enough
-   * players are in), e.g. before the live game exists. */
-  unavailable?: string;
   onStart?: () => void;
 }) {
   if (!isHost) {
@@ -52,7 +48,7 @@ export function StartGame({
   const reason =
     missing > 0
       ? `You need at least ${minPlayers} players to start. Waiting for ${missing} more.`
-      : (unavailable ?? null);
+      : null;
   const canStart = !reason && !starting;
 
   return (
