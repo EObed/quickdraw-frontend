@@ -190,7 +190,9 @@ export function QuestionStage({
           view.feedback && (
             <AnswerFeedback
               kind={view.feedback}
-              score={room.me.score}
+              // In a shootout the strip above shows the points; the main
+              // score doesn't change there.
+              score={shootout ? undefined : room.me.score}
               correctAnswer={correctText}
             />
           )
