@@ -38,9 +38,8 @@ const HOST_ROLE_OPTIONS: { role: PlayerRole; name: string; detail: string }[] =
     },
     {
       role: "spectator",
-      name: "I'll host on a big screen",
-      detail:
-        "You'll run the game and show it to everyone, but you won't answer.",
+      name: "I'll host",
+      detail: "You'll see the questions on your screen, but you won't play.",
     },
   ];
 
@@ -138,10 +137,7 @@ export function CreateRoomForm({ data }: { data: CategoriesData }) {
           aria-invalid={state.nameError ? true : undefined}
           aria-describedby={state.nameError ? "displayName-error" : undefined}
           className="h-12 rounded-md border-2 border-border bg-card px-4 text-lg outline-none focus-visible:border-primary aria-invalid:border-destructive"
-          // A spectating host's name is what the lobby shows for the screen.
-          placeholder={
-            hostRole === "spectator" ? "e.g. Big Screen" : "e.g. Ama"
-          }
+          placeholder="e.g. Ama"
         />
         {state.nameError && (
           <p

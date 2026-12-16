@@ -56,12 +56,12 @@ Generate a secret with
 
 ## Routes
 
-| Route          | Page                                                    |
-| -------------- | ------------------------------------------------------- |
-| `/`            | Home: create or join, server wake-up check, how to play |
-| `/create`      | Create a room: name, category, question count, timers   |
-| `/join?code=`  | Join a room: code (pre-filled from the link) and name   |
-| `/room/[code]` | The live game: lobby, questions, shootout and results   |
+| Route          | Page                                                        |
+| -------------- | ----------------------------------------------------------- |
+| `/`            | Home: create or join, server wake-up check, how to play     |
+| `/create`      | Create a room: name, category, question count, timers       |
+| `/join?code=`  | Join a room: a link's room is checked before the form shows |
+| `/room/[code]` | The live game: lobby, questions, shootout and results       |
 
 ## Layout
 

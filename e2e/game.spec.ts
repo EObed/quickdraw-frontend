@@ -8,7 +8,6 @@ import {
   pick,
   revealBanner,
   startGame,
-  submitJoin,
   waitForQuestion,
   type Seat,
 } from "./helpers";
@@ -170,7 +169,9 @@ test("a host who disconnects in the lobby shows as offline", async ({
   await expect(nanaRow).toContainText("Offline");
 });
 
-test("joining a game that has started is refused", async ({ browser }) => {
+test("a join link for a game that has started says so before the form", async ({
+  browser,
+}) => {
   const { host, code } = await create(browser, "Nana");
   const ama = await join(browser, code, "Ama");
   await startGame(host, 2);
@@ -178,7 +179,10 @@ test("joining a game that has started is refused", async ({ browser }) => {
 
   const late = await browser.newContext();
   const page = await late.newPage();
-  await submitJoin(page, code, "Late Kwame");
-  await expect(page.getByText("This game has already started.")).toBeVisible();
+  await page.goto(`/join?code=${code}`);
+  await expect(
+    page.getByRole("heading", { name: "This game has already started" }),
+  ).toBeVisible();
+  await expect(page.locator("#displayName")).toHaveCount(0);
   await late.close();
 });
