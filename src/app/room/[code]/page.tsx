@@ -3,10 +3,10 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { primaryAction, secondaryAction } from "@/components/game-styles";
 import { ResultsScreen } from "@/components/results/results-screen";
 import { AutoRefresh } from "@/components/room/auto-refresh";
 import { LiveRoom } from "@/components/room/live-room";
+import { RoomMessage } from "@/components/room/room-message";
 import { friendlyError } from "@/lib/errors";
 import { roomCodeSchema } from "@/lib/room-code";
 import { apiRequest } from "@/lib/server/api";
@@ -138,35 +138,4 @@ async function Room({
 
   // Waiting or in progress: the live room picks the screen from here.
   return <LiveRoom roomCode={code} categoryName={room.categoryName} />;
-}
-
-function RoomMessage({
-  title,
-  body,
-  showJoin = false,
-}: {
-  title: string;
-  body: string;
-  showJoin?: boolean;
-}) {
-  return (
-    <div className="flex w-full max-w-md flex-col items-center gap-6 text-center">
-      <div className="flex flex-col gap-2">
-        <h1 className="font-heading text-2xl leading-tight text-balance">
-          {title}
-        </h1>
-        <p className="text-muted-foreground">{body}</p>
-      </div>
-      <div className="flex w-full flex-col gap-3">
-        <Link href="/" className={primaryAction}>
-          Home
-        </Link>
-        {showJoin && (
-          <Link href="/join" className={secondaryAction}>
-            Join a room
-          </Link>
-        )}
-      </div>
-    </div>
-  );
 }
