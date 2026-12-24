@@ -97,13 +97,18 @@ function fromRoomState(
       ? prev.shownQuestion
       : null;
   const shownQuestion = state.question ?? keptQuestion;
+  // The same game in the same room: keep the shootout's tied score. After a
+  // rematch it belongs to the old game.
+  const sameGame =
+    prev?.room.roomCode === state.roomCode &&
+    prev.room.gameNumber === state.gameNumber;
   return {
     room: state,
     clockOffset: state.serverNow - deviceNow,
     shownQuestion,
     submitting: false,
     feedback: feedbackFromState(state, shownQuestion),
-    tiedScore: prev?.room.roomCode === state.roomCode ? prev.tiedScore : null,
+    tiedScore: sameGame ? prev.tiedScore : null,
   };
 }
 

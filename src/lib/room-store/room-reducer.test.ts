@@ -239,6 +239,43 @@ describe("room store", () => {
     expect(end.room.stateVersion).toBe(20);
   });
 
+  it("goes back to the lobby when a rematch's room state arrives", () => {
+    // A game that went to a shootout and finished.
+    const finished = play([
+      ...upToQuestion(BOT1),
+      room({ name: "shootout:started", payload: shootoutStarted }),
+      room({ name: "game:finished", payload: gameFinished }),
+    ]);
+    expect(finished?.room.stage).toBe("results");
+    expect(finished?.tiedScore).not.toBeNull();
+
+    // The server's push after game:rematch: the next game's lobby.
+    const rematch: RoomStateData = {
+      ...lobbyState(BOT1),
+      gameNumber: 2,
+      stateVersion: gameFinished.stateVersion + 1,
+    };
+    const view = play([state(rematch)], finished);
+
+    expect(view?.room).toMatchObject({
+      stage: "lobby",
+      status: "waiting",
+      gameNumber: 2,
+      results: null,
+    });
+    // The old game's shootout score is gone.
+    expect(view?.tiedScore).toBeNull();
+  });
+
+  it("keeps the tied score across room states of the same game", () => {
+    const view = play([
+      ...upToQuestion(BOT1),
+      room({ name: "shootout:started", payload: shootoutStarted }),
+      state({ ...lobbyState(), stateVersion: 9 }),
+    ])!;
+    expect(view.tiedScore).toBe(1);
+  });
+
   it("a player not in the shootout is 'out'", () => {
     const view = play([
       ...upToQuestion(BOT2),
