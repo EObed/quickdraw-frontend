@@ -16,7 +16,7 @@ export function joinBlock(
     case "finished":
       return {
         title: "This game has finished",
-        body: "Ask your host for a link to the next one, or start your own.",
+        body: "Wait for the host to start another game, then try this link again.",
       };
     case "closed":
       return {
