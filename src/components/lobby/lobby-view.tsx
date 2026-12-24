@@ -60,6 +60,7 @@ export function LobbyView({
       isHost: p.isHost,
       role: p.role,
       connectionStatus: p.connection,
+      wins: p.wins,
     }));
   const host = lobbyPlayers.find((p) => p.id === room.hostPlayerId);
   const isHost = youId === room.hostPlayerId;

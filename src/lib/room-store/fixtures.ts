@@ -23,6 +23,7 @@ const player = (id: string, displayName: string, isHost = false) => ({
   role: "player" as const,
   status: "active" as const,
   connection: "connected" as const,
+  wins: 0,
 });
 
 export const allPlayers = [
@@ -38,6 +39,7 @@ export const lobbyState = (playerId = BOT1): RoomStateData => ({
   stage: "lobby",
   phase: "main",
   settings,
+  gameNumber: 1,
   hostPlayerId: BOT1,
   players: [player(BOT1, "Bot 1", true)],
   me: {
@@ -158,9 +160,27 @@ export const gameFinished: RoomEvents["game:finished"] = {
     questionsPlayed: 5,
   },
   standings: [
-    { playerId: BOT1, displayName: "Bot 1", score: 1, status: "active" },
-    { playerId: BOT3, displayName: "Bot 3", score: 1, status: "active" },
-    { playerId: BOT2, displayName: "Bot 2", score: 0, status: "active" },
+    {
+      playerId: BOT1,
+      displayName: "Bot 1",
+      score: 1,
+      status: "active",
+      wins: 0,
+    },
+    {
+      playerId: BOT3,
+      displayName: "Bot 3",
+      score: 1,
+      status: "active",
+      wins: 1,
+    },
+    {
+      playerId: BOT2,
+      displayName: "Bot 2",
+      score: 0,
+      status: "active",
+      wins: 0,
+    },
   ],
   stateVersion: 20,
 };

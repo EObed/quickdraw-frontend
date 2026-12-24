@@ -9,6 +9,8 @@ const MESSAGES: Record<ErrorCode, string> = {
   nameTaken: "That name is taken, pick another.",
   roomFull: "This room is full.",
   gameAlreadyStarted: "This game has already started.",
+  // Play again was pressed before the game ended (the screens never allow it).
+  gameNotFinished: "This game hasn't finished yet.",
   roomNotFound: "We couldn't find a room with that code.",
   notEnoughQuestions:
     "There aren't enough questions for that. Pick fewer questions or another category.",

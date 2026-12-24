@@ -1,6 +1,7 @@
-// Copied from the QuickDraw backend (commit 8d9c808). Don't edit by hand: ask for an updated copy.
+// Copied from the QuickDraw backend (commit de3f876). Don't edit by hand: ask for an updated copy.
 
 // Error codes shared with the frontend (guide G18, camelCase per README Decisions). The frontend copies this folder.
+
 export const ERROR_STATUS = {
   // The request could not be read at all (broken JSON, body too large).
   badRequest: 400,
@@ -19,6 +20,7 @@ export const ERROR_STATUS = {
   notEnoughPlayers: 409,
   questionClosed: 409,
   alreadyAnswered: 409,
+  gameNotFinished: 409,
   rateLimited: 429,
   internalError: 500,
 } as const;
@@ -41,6 +43,7 @@ export const DEFAULT_ERROR_MESSAGES: Record<ErrorCode, string> = {
   notEnoughPlayers: "You need at least 2 players to start",
   questionClosed: "This question is closed",
   alreadyAnswered: "You have already answered this question",
+  gameNotFinished: "This game hasn't finished yet",
   rateLimited: "Too many requests, please slow down",
   internalError: "Something went wrong",
 };

@@ -150,6 +150,8 @@ function applyRoomEvent(
               role: "player",
               status: "active",
               connection: "connected",
+              // Someone joining has won nothing here yet.
+              wins: 0,
             },
           ],
         },
