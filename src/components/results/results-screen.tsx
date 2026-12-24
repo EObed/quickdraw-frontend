@@ -1,7 +1,7 @@
 import { Trophy } from "lucide-react";
-import Link from "next/link";
+import type { ReactNode } from "react";
 
-import { primaryAction } from "@/components/game-styles";
+import { RoomLeaderboard } from "@/components/results/room-leaderboard";
 import { StatusAnnouncer } from "@/components/status-announcer";
 import { cn } from "@/lib/utils";
 import type { RoomEvents } from "@/shared/events";
@@ -15,19 +15,29 @@ export type GameResults = Omit<RoomEvents["game:finished"], "stateVersion">;
  * score, which nobody has seen until now (§24.1). The winners come from the
  * server; this only counts places for display (equal scores share a place).
  * A spectating host is never in the standings, and players who left are
- * marked "Left" (they can never win). size="screen" is for the big screen.
+ * marked "Left" (they can never win). From the room's second game on, it
+ * also shows everyone's wins, with the room leaderboard under the actions.
+ * size="screen" is for the big screen.
  */
 export function ResultsScreen({
   results,
   youId,
+  gameNumber,
+  actions,
   size = "normal",
 }: {
   results: GameResults;
   /** This player's id; null for a spectating host. */
   youId: string | null;
+  /** 1 for the first game in the room; wins are shown from game 2. */
+  gameNumber: number;
+  /** Under the standings: the rematch panel. */
+  actions?: ReactNode;
   size?: "normal" | "screen";
 }) {
   const screen = size === "screen";
+  // Wins only mean something once there has been more than one game.
+  const showWins = gameNumber > 1;
   // Highest score first, then join order, as the server sends them.
   const { standings, winnerIds, decidedBy, shootout, endReason } = results;
   // Contenders all started the shootout on the same main-game score.
@@ -156,7 +166,7 @@ export function ResultsScreen({
         )}
       >
         <h3 className="font-mono text-xs tracking-widest text-muted-foreground uppercase">
-          Final standings
+          {showWins ? `Game ${gameNumber} standings` : "Final standings"}
         </h3>
         <ol className="flex flex-col gap-2">
           {standings.map((s, i) => {
@@ -220,9 +230,15 @@ export function ResultsScreen({
                     Shootout {shootoutPoints}
                   </span>
                 )}
+                {showWins && (
+                  <span className="shrink-0 font-mono text-xs tracking-wider text-muted-foreground uppercase">
+                    {s.wins} {s.wins === 1 ? "win" : "wins"}
+                  </span>
+                )}
                 <span
                   className={cn(
-                    "shrink-0 font-heading tabular-nums",
+                    // ml-auto: stays on the right when the tags wrap.
+                    "ml-auto shrink-0 font-heading tabular-nums",
                     screen ? "text-xl lg:text-3xl" : "text-lg",
                   )}
                 >
@@ -238,9 +254,11 @@ export function ResultsScreen({
         </ol>
       </div>
 
-      <Link href="/" className={cn(primaryAction, "max-w-md")}>
-        Play again
-      </Link>
+      {actions}
+
+      {showWins && (
+        <RoomLeaderboard standings={standings} youId={youId} size={size} />
+      )}
     </section>
   );
 }

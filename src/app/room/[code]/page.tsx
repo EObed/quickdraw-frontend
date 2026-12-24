@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { ResultsScreen } from "@/components/results/results-screen";
 import { AutoRefresh } from "@/components/room/auto-refresh";
 import { LiveRoom } from "@/components/room/live-room";
 import { RoomMessage } from "@/components/room/room-message";
@@ -11,7 +10,7 @@ import { friendlyError } from "@/lib/errors";
 import { roomCodeSchema } from "@/lib/room-code";
 import { apiRequest } from "@/lib/server/api";
 import { readRoomSession } from "@/lib/server/session";
-import type { RoomResultsData } from "@/shared/api";
+import type { CategoriesData } from "@/shared/api";
 import type { RoomLobbyData } from "@/shared/rooms";
 
 export const metadata: Metadata = {
@@ -24,8 +23,8 @@ const RETRY_MS = 5_000;
 /**
  * The room page. The server checks the room and this player's cookie, then
  * the live room (socket and store) takes over and shows the screen for the
- * room's stage. A finished game's results come straight from
- * GET /api/rooms/:code/results instead, so nobody connects just to see them.
+ * room's stage. Finished games stay live too: the host can start a rematch
+ * from the results, and everyone must hear it.
  */
 export default function RoomPage({ params }: PageProps<"/room/[code]">) {
   return (
@@ -110,32 +109,15 @@ async function Room({
     );
   }
 
-  if (room.status === "finished") {
-    const results = await apiRequest<RoomResultsData>(
-      `/api/rooms/${code}/results`,
-      { token: session.token },
-    );
-    if (!results.ok) {
-      return (
-        <RoomMessage
-          title="This game has finished"
-          body="Thanks for playing!"
-        />
-      );
-    }
-    const me = room.players.find((p) => p.id === session.playerId);
-    const bigScreen = me?.role === "spectator";
-    return (
-      <div className={bigScreen ? "w-full max-w-6xl" : "w-full max-w-md"}>
-        <ResultsScreen
-          results={results.data}
-          youId={bigScreen ? null : session.playerId}
-          size={bigScreen ? "screen" : "normal"}
-        />
-      </div>
-    );
-  }
+  // For the host's Change rules form, and the category's name after a change.
+  const categories = await apiRequest<CategoriesData>("/api/categories");
 
-  // Waiting or in progress: the live room picks the screen from here.
-  return <LiveRoom roomCode={code} categoryName={room.categoryName} />;
+  // Waiting, in progress or finished: the live room picks the screen.
+  return (
+    <LiveRoom
+      roomCode={code}
+      categoryName={room.categoryName}
+      categories={categories.ok ? categories.data : null}
+    />
+  );
 }

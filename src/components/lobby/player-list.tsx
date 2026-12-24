@@ -1,4 +1,4 @@
-import { Crown, Tv } from "lucide-react";
+import { Crown, Trophy, Tv } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import type { LobbyPlayer } from "@/shared/rooms";
@@ -6,8 +6,9 @@ import type { LobbyPlayer } from "@/shared/rooms";
 /**
  * Everyone in the room (G2), one row each: online/offline (dot and word,
  * never colour alone), a Host tag ("Host · spectating" for a host showing
- * the game on a big screen), and "(You)" on the player's own row. The count
- * is answering players only: a spectating host doesn't take a seat.
+ * the game on a big screen), games won in this room, and "(You)" on the
+ * player's own row. The count is answering players only: a spectating host
+ * doesn't take a seat.
  */
 export function PlayerList({
   players,
@@ -91,9 +92,18 @@ export function PlayerList({
                 </span>
               )}
 
+              {/* Games won in this room. */}
+              {player.wins > 0 && (
+                <span className="flex shrink-0 items-center gap-1 font-mono text-xs tracking-wider text-muted-foreground uppercase">
+                  <Trophy aria-hidden className="size-3.5" />
+                  {player.wins} {player.wins === 1 ? "win" : "wins"}
+                </span>
+              )}
+
               <span
                 className={cn(
-                  "shrink-0 font-mono text-xs tracking-wider uppercase",
+                  // ml-auto: stays on the right when the tags wrap.
+                  "ml-auto shrink-0 font-mono text-xs tracking-wider uppercase",
                   online ? "text-success" : "text-muted-foreground",
                 )}
               >

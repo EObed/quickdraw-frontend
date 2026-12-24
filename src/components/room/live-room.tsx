@@ -7,6 +7,7 @@ import { useState, type ReactNode } from "react";
 import { forgetRoom } from "@/app/room/[code]/actions";
 import { primaryAction, secondaryAction } from "@/components/game-styles";
 import { LobbyView } from "@/components/lobby/lobby-view";
+import { RematchPanel } from "@/components/results/rematch-panel";
 import { ResultsScreen } from "@/components/results/results-screen";
 import { LeaveRoomControl } from "@/components/room/leave-room-control";
 import { QuestionStage } from "@/components/room/question-stage";
@@ -23,8 +24,9 @@ import {
 } from "@/lib/room-store/use-room-store";
 import { useKeepAwake } from "@/lib/use-keep-awake";
 import { cn } from "@/lib/utils";
-import type { ApiResponse } from "@/shared/api";
+import type { ApiResponse, CategoriesData } from "@/shared/api";
 import type { OptionId } from "@/shared/events";
+import type { RematchSettings } from "@/shared/rooms";
 
 // The tie-break intro lasts this long on the server (shootout:started's
 // firstQuestionAt), used for the intro's bar.
@@ -41,16 +43,27 @@ const SHOOTOUT_INTRO_MS = 3_000;
 export function LiveRoom({
   roomCode,
   categoryName,
+  categories,
 }: {
   roomCode: string;
-  /** From the server page: the room state only has the category's id. */
+  /** The category's name when the page loaded: the room state only has its id. */
   categoryName: string | null;
+  /** For the host's Change rules form; null if they couldn't be loaded. */
+  categories: CategoriesData | null;
 }) {
   // Every screen in the room stays on (players and a spectating host).
   useKeepAwake();
-  const { view, status, reconnect, send, submitAnswer, leave } =
+  const { view, status, reconnect, send, submitAnswer, leave, rematch } =
     useRoomStore(roomCode);
   const router = useRouter();
+
+  // The current category's name: the rules can change at a rematch.
+  const categoryId = view?.room.settings.categoryId ?? null;
+  const currentCategoryName =
+    categoryId === null
+      ? null
+      : (categories?.categories.find((c) => c.id === categoryId)?.name ??
+        categoryName);
 
   // Leaving is for good: forget this room's cookie, then go home.
   async function leaveRoom() {
@@ -136,9 +149,11 @@ export function LiveRoom({
       {view ? (
         <Stage
           view={view}
-          categoryName={categoryName}
+          categoryName={currentCategoryName}
+          categories={categories}
           send={send}
           submitAnswer={submitAnswer}
+          rematch={rematch}
         />
       ) : (
         <p
@@ -155,16 +170,20 @@ export function LiveRoom({
 function Stage({
   view,
   categoryName,
+  categories,
   send,
   submitAnswer,
+  rematch,
 }: {
   view: RoomView;
   categoryName: string | null;
+  categories: CategoriesData | null;
   send: (event: SimpleEvent) => Promise<ApiResponse<null>>;
   submitAnswer: (
     questionId: string,
     optionId: OptionId,
   ) => Promise<ApiResponse<null>>;
+  rematch: (settings: RematchSettings) => Promise<ApiResponse<null>>;
 }) {
   const { room } = view;
   const bigScreen = room.me.role === "spectator";
@@ -206,17 +225,34 @@ function Stage({
         </div>
       );
     }
-    case "results":
+    case "results": {
       if (!room.results) return null;
+      const host = room.players.find((p) => p.id === room.hostPlayerId);
       return (
         <div className={bigScreen ? "w-full max-w-6xl" : "w-full max-w-md"}>
           <ResultsScreen
             results={room.results}
             youId={bigScreen ? null : room.me.playerId}
+            gameNumber={room.gameNumber}
             size={bigScreen ? "screen" : "normal"}
+            actions={
+              <RematchPanel
+                isHost={room.hostPlayerId === room.me.playerId}
+                hostName={host?.displayName ?? "the host"}
+                settings={room.settings}
+                categories={categories}
+                playersInRoom={
+                  room.players.filter(
+                    (p) => p.status === "active" && p.role === "player",
+                  ).length
+                }
+                onRematch={rematch}
+              />
+            }
           />
         </div>
       );
+    }
   }
 }
 
@@ -248,10 +284,11 @@ function ConnectionMessage({
 }
 
 /**
- * The bar above the room's screens: Leave room for everyone (T11), and
- * during a game End game for any host and Fullscreen for a spectating
- * host's big screen (T10). Ending goes to the results, or to a shootout if
- * the top players are tied. Hidden on the results (Play again goes home).
+ * The bar above the room's screens: Leave room for everyone (T11, also on
+ * the results, where players stay for a rematch), and during a game End
+ * game for any host and Fullscreen for a spectating host's big screen
+ * (T10). Ending goes to the results, or to a shootout if the top players
+ * are tied.
  */
 function RoomBar({
   view,
@@ -268,7 +305,6 @@ function RoomBar({
   const isHost = room.hostPlayerId === room.me.playerId;
   const bigScreen = room.me.role === "spectator";
   const playing = room.status === "inProgress" && room.stage !== "lobby";
-  if (room.stage === "results") return null;
 
   async function run(
     kind: "ending" | "leaving",

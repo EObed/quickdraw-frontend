@@ -10,6 +10,7 @@ import {
 import { useRoomSocket, type RoomSocket } from "@/lib/socket/use-room-socket";
 import type { ApiResponse } from "@/shared/api";
 import type { OptionId, RoomStateData } from "@/shared/events";
+import type { RematchSettings } from "@/shared/rooms";
 
 /** Client events that carry nothing but their reply callback. */
 export type SimpleEvent = "game:start" | "game:end" | "room:leave";
@@ -151,6 +152,20 @@ export function useRoomStore(roomCode: string) {
   );
 
   /**
+   * Host only, on the results: back to the lobby for another game in this
+   * room. {} keeps the same rules. The new lobby arrives as room:state.
+   */
+  const rematch = useCallback(
+    (settings: RematchSettings) =>
+      once("game:rematch", () =>
+        request(socket, (s) =>
+          s.timeout(ACK_TIMEOUT_MS).emitWithAck("game:rematch", settings),
+        ),
+      ),
+    [socket, once],
+  );
+
+  /**
    * Leaves the room for good (T11). On ok the server closes this socket,
    * and the status becomes "left".
    */
@@ -167,5 +182,5 @@ export function useRoomStore(roomCode: string) {
     [socket, markLeaving, once],
   );
 
-  return { view, send, submitAnswer, leave, ...connection };
+  return { view, send, submitAnswer, leave, rematch, ...connection };
 }

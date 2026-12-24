@@ -60,6 +60,7 @@ export function LobbyView({
       isHost: p.isHost,
       role: p.role,
       connectionStatus: p.connection,
+      wins: p.wins,
     }));
   const host = lobbyPlayers.find((p) => p.id === room.hostPlayerId);
   const isHost = youId === room.hostPlayerId;
@@ -103,7 +104,9 @@ export function LobbyView({
       )}
     >
       {bigScreen && <FullscreenButton className="self-end" />}
-      <h1 className="text-center font-heading text-3xl leading-none">Lobby</h1>
+      <h1 className="text-center font-heading text-3xl leading-none">
+        {room.gameNumber > 1 ? `Game ${room.gameNumber}` : "Lobby"}
+      </h1>
       <RoomCodeShare
         code={room.roomCode}
         size={bigScreen ? "screen" : "normal"}

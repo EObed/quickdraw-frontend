@@ -10,6 +10,7 @@ function player(id: string, role: LobbyPlayer["role"] = "player"): LobbyPlayer {
     isHost: false,
     role,
     connectionStatus: "connected",
+    wins: 0,
   };
 }
 

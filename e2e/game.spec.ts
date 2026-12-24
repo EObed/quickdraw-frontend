@@ -157,6 +157,42 @@ test("the host ends the game early and everyone goes to the results", async ({
   }
 });
 
+test("the host plays again in the same room, and the winner's win is kept", async ({
+  browser,
+}) => {
+  const { host, code } = await create(browser, "Nana");
+  const ama = await join(browser, code, "Ama");
+  const both = [host, ama];
+  await startGame(host, 2);
+
+  // Play until someone scores, so ending doesn't start a shootout.
+  for (let n = 1; n <= 10; n++) {
+    await waitForQuestion(both, n);
+    const first = await pick(host.page, n % 4);
+    const scored =
+      first === "won" ||
+      (first === "lockedOut" && (await pick(ama.page, (n + 1) % 4)) === "won");
+    if (scored) break;
+    await expect(revealBanner(host.page)).toBeVisible();
+  }
+  await endGame(host);
+  await expect(ama.page.getByText("Waiting for Nana")).toBeVisible();
+
+  // Same rules: both go back to the lobby of the same room.
+  await host.page.getByRole("button", { name: "Play again" }).click();
+  for (const { page } of both) {
+    await expect(page.getByRole("heading", { name: "Game 2" })).toBeVisible();
+    // Still the same room.
+    await expect(page).toHaveURL(new RegExp(`/room/${code}`));
+    // Whoever won game 1 shows 1 win in the player list.
+    await expect(page.getByText("1 win")).toBeVisible();
+  }
+
+  // And the next game starts as usual.
+  await startGame(host, 2);
+  await waitForQuestion(both, 1);
+});
+
 test("a host who disconnects in the lobby shows as offline", async ({
   browser,
 }) => {
